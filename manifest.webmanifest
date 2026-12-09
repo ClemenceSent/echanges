@@ -1,7 +1,6 @@
 {
  "name": "Échanges",
  "short_name": "Échanges",
- "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#0f1d4a",
@@ -19,5 +18,7 @@
    "type": "image/png",
    "purpose": "any"
   }
- ]
+ ],
+ "id": "./",
+ "description": "Échanges de postes de l'équipe"
 }
