@@ -310,7 +310,7 @@ const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
 
 const POSTES=[{k:'IOA',l:'IOA',c:'#16a34a'},{k:'SMUR',l:'SMUR',c:'#eab308',d:1},{k:'A',l:'Secteur A',c:'#2563eb'},{k:'B',l:'Secteur B',c:'#db2777'},{k:'C',l:'Secteur C',c:'#7c3aed'},{k:'URG',l:'Urgences (poste à définir)',c:'#6b7280'}];
 const PO=k=>POSTES.find(x=>x.k===k);let brush='IOA',brushN=0;
-let ann=[],props=[],plan=ls.get('plan',{jours:[],max:4}),uid=ls.get('uid',null),db=null,planRef=null,filt='tous',weeks=6,nYs=[],cur=null;
+let masq=ls.get('masques',[]),showHid=false,ann=[],props=[],plan=ls.get('plan',{jours:[],max:4}),uid=ls.get('uid',null),db=null,planRef=null,filt='tous',weeks=6,nYs=[],cur=null;
 if(!plan.postes||typeof plan.postes!=='object')plan.postes={};if(!Array.isArray(plan.indispo))plan.indispo=[];plan.max=4;
 if(!uid){uid='l'+Math.random().toString(36).slice(2,12);ls.set('uid',uid)}
 const me=$('#me');me.value=ls.get('prenom','');
@@ -363,6 +363,8 @@ function render(){
   if(filt==='archive')L=ann.filter(a=>isDate(a.x)&&(!fp||a.poste===fp)&&(a.statut==='pris'||a.x<today));
   else L=L.filter(a=>a.statut!=='pris');
   if(filt==='miennes')L=L.filter(a=>a.uid===uid);
+  const nHid=filt==='archive'?0:L.filter(a=>masq.includes(a.id)&&a.uid!==uid).length;
+  if(!showHid&&filt!=='archive')L=L.filter(a=>a.uid===uid||!masq.includes(a.id));
   if(dayF)L=L.filter(a=>a.x===dayF);
   if(filt==='compat')L=L.filter(a=>a.uid!==uid&&a.statut!=='pris'&&compat(a)?.ok);
   L.sort((a,b)=>a.x<b.x?-1:a.x>b.x?1:0);if(filt==='archive')L.reverse();
@@ -370,7 +372,7 @@ function render(){
   const fpo=$('#fposte').value,fl=[dayF?'le '+fmt(dayF):'',fpo?'les '+(fpo==='Nuit'?'nuits':'jours'):''].filter(Boolean);
   const dBar=fl.length?'<div class="dbar"><span>Filtre : seulement '+esc(fl.join(', '))+'</span><button class="btn sm" data-clrday="1">Tout afficher</button></div>':'';
   const aHead=dBar+(filt==='archive'?'<div class="ahead"><h2>Archive</h2><button class="btn sm" data-back="1">Retour</button></div>':'');
-  const aLink=filt!=='archive'&&nArch?'<button class="alink" data-arch="1">Voir l\'archive ('+nArch+')</button>':'';
+  const aLink=(nHid?'<button class="alink" data-showhid="1">'+(showHid?'Cacher les demandes où je ne suis pas dispo':'Revoir les demandes où je ne suis pas dispo ('+nHid+')')+'</button>':'')+(filt!=='archive'&&nArch?'<button class="alink" data-arch="1">Voir l\'archive ('+nArch+')</button>':'');
   if(!L.length){$('#list').innerHTML=aHead+'<p class="empty"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'+(dayF?'Rien le '+esc(fmt(dayF))+'.':(filt==='compat'&&!hasPlan()?'Saisis ton planning pour filtrer les annonces compatibles.':(filt==='archive'?'Rien dans l\'archive pour l\'instant.':'Aucun poste à pourvoir pour l\'instant.')))+'</p>'+aLink;return}
   $('#list').innerHTML=aHead+L.map((a,k)=>{
     const d=pd(a.x),mine=a.uid===uid,pris=a.statut==='pris',c=!mine&&!pris?compat(a):null;
@@ -389,7 +391,7 @@ function render(){
     }else if(!pris){
       const mp=P.find(p=>p.uid===uid&&p.statut!=='decline'),md=P.find(p=>p.uid===uid&&p.statut==='decline');
       if(md&&!mp)h+='<p class="note" style="color:var(--warn);font-weight:700">'+esc(a.prenom||'')+' a décliné ta proposition.</p>';
-      h+='<div class="acts">'+(mp?'<span class="muted" style="font-size:15px;align-self:center">Proposition envoyée'+(isDate(mp.y)?' (retour le '+esc(fmt(mp.y))+')':'')+'</span><button class="btn sm" data-unp="'+esc(mp.id)+'">Retirer</button>':'<button class="btn pri" data-prop="'+esc(a.id)+'">Je me propose</button>')+'</div>';
+      h+='<div class="acts">'+(mp?'<span class="muted" style="font-size:15px;align-self:center">Proposition envoyée'+(isDate(mp.y)?' (retour le '+esc(fmt(mp.y))+')':'')+'</span><button class="btn sm" data-unp="'+esc(mp.id)+'">Retirer</button>':'<button class="btn pri" data-prop="'+esc(a.id)+'">Je me propose</button>'+(masq.includes(a.id)?'<button class="btn ghost" data-unhide="'+esc(a.id)+'">Ré-afficher</button>':'<button class="btn ghost" data-hide="'+esc(a.id)+'">Pas dispo</button>'))+'</div>';
     }
     {const nP=P.filter(p=>p.statut!=='decline').length;if(nP&&!mine&&!pris)h+='<p class="note" style="font-size:14px">'+nP+' proposition'+(nP>1?'s':'')+'</p>';}
     return h+'</div></article>';
@@ -559,6 +561,9 @@ $('#pGo').addEventListener('click',async()=>{
 $('#list').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.clrday){dayF='';$('#fposte').value='';document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed','false'));render();return}
+  if(b.dataset.hide){masq=[...masq.filter(x=>ann.some(a=>a.id===x)),b.dataset.hide];ls.set('masques',masq);render();toast('Demande masquée sur ton téléphone.');return}
+  if(b.dataset.unhide){masq=masq.filter(x=>x!==b.dataset.unhide);ls.set('masques',masq);render();return}
+  if(b.dataset.showhid){showHid=!showHid;render();return}
   if(b.dataset.arch||b.dataset.back){filt=b.dataset.arch?'archive':'tous';document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===filt));dayF='';render();window.scrollTo({top:0,behavior:'smooth'});return}
   if(!db)return;
   try{
