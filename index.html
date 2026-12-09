@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Échanges</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Échanges">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1d4a">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#0f172a;--mut:#64708a;--blue:#1f47d6;--ok:#0f7a43;--okb:#e4f6ec;--red:#dc2638;--redb:#fde8ea;--hd:#0f1d4a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+header{background:var(--hd);color:#fff;padding:calc(24px + env(safe-area-inset-top)) 20px 22px;border-radius:0 0 28px 28px}
+header h1{margin:0;font-size:34px;font-weight:800}header p{margin:6px 0 0;color:#c7d2fe}
+main{max-width:560px;margin:0 auto;padding:16px 16px 60px}
+.c{background:var(--card);border-radius:20px;padding:18px;margin-top:14px;box-shadow:0 8px 24px -14px rgb(15 23 42/.25)}
+.c h2{margin:0 0 6px;font-size:19px}.c p{margin:0 0 12px;color:var(--mut)}
+.n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:14px;margin-right:8px}
+button{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:700 17px Manrope,system-ui,sans-serif;cursor:pointer}
+input{width:100%;min-height:48px;border-radius:12px;border:1px solid #dde3ec;padding:0 12px;font:15px system-ui;margin-bottom:10px}
+.st{margin-top:10px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:14px;background:var(--bg);color:var(--mut);word-break:break-word}
+.st.ok{background:var(--okb);color:var(--ok)}.st.ko{background:var(--redb);color:var(--red)}
+.warn{background:var(--redb)}.warn h2,.warn p{color:var(--red)}
+</style>
+</head>
+<body>
+<header><h1>Échanges</h1><p>Test des notifications</p></header>
+<main>
+  <div class="c warn" id="nohome" hidden><h2>Ajoute d'abord la page à l'écran d'accueil</h2><p>Sur iPhone, les notifications ne marchent que depuis l'icône. Bouton Partager, puis « Sur l'écran d'accueil », puis ouvre l'icône « Échanges ».</p></div>
+
+  <div class="c"><h2><span class="n">1</span>Adresse de la fonction</h2>
+    <p>Colle l'adresse de la fonction Supabase « notif-test » (une seule fois).</p>
+    <input id="url" placeholder="https://xxxx.supabase.co/functions/v1/notif-test" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="st" id="s1">Pas encore renseignée.</div>
+  </div>
+
+  <div class="c"><h2><span class="n">2</span>Activer les notifications</h2>
+    <p>Le téléphone va te demander l'autorisation : accepte.</p>
+    <button id="b2">Activer les notifications</button>
+    <div class="st" id="s2">Pas encore activées.</div>
+  </div>
+
+  <div class="c"><h2><span class="n">3</span>Recevoir une notification test</h2>
+    <p>Appuie, puis <b>verrouille ton téléphone</b> ou reviens à l'écran d'accueil : la notification arrive environ 10 secondes après.</p>
+    <button id="b3">Envoyer une notif dans 10 s</button>
+    <div class="st" id="s3">En attente.</div>
+  </div>
+  <p style="color:var(--mut);font-size:13px;margin-top:18px">Page de test temporaire pour l'appli Échanges. Aucune donnée personnelle n'est enregistrée.</p>
+</main>
+<script>
+{
+const VAPID_PUBLIC="BJLZVZdnmSGlG1X8pSGj0ejyD4v_rQSUZrgE2plO-NPWFuDBYm6sXU3Xl8rWoCMAlF1slEr54-uGy9zrjeaCxqc";
+const $=s=>document.querySelector(s);
+const st=(id,t,c)=>{const e=$(id);e.textContent=t;e.className='st'+(c?' '+c:'')};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!standalone)$('#nohome').hidden=false;
+const u=$('#url');u.value=ls.get('fnurl')||'';
+const chkUrl=()=>{const v=u.value.trim();if(/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/[a-z0-9_-]+$/i.test(v)){ls.set('fnurl',v);st('#s1','Adresse enregistrée.','ok');return v}st('#s1',v?'Adresse incorrecte : elle doit ressembler à https://xxxx.supabase.co/functions/v1/notif-test':'Pas encore renseignée.',v?'ko':'');return null};
+u.addEventListener('input',chkUrl);chkUrl();
+const b64=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+let reg=null;
+(async()=>{
+  if(!('serviceWorker' in navigator)){st('#s2','Ce navigateur ne gère pas les notifications web.','ko');return}
+  try{reg=await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();if(sub&&Notification.permission==='granted')st('#s2','Notifications activées.','ok')}
+  catch(e){st('#s2','Erreur : '+e.message,'ko')}
+})();
+$('#b2').addEventListener('click',async()=>{
+  try{
+    if(!('Notification' in window)||!('PushManager' in window)){st('#s2',ios&&!standalone?'Ouvre la page depuis l\'icône de l\'écran d\'accueil.':'Notifications non prises en charge ici.','ko');return}
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){st('#s2','Autorisation refusée. Va dans Réglages, Notifications, Échanges pour l\'autoriser.','ko');return}
+    reg=reg||await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID_PUBLIC)});
+    st('#s2','Notifications activées.','ok');
+  }catch(e){st('#s2','Erreur : '+e.message,'ko')}
+});
+$('#b3').addEventListener('click',async()=>{
+  const url=chkUrl();if(!url){st('#s3','Renseigne d\'abord l\'adresse (étape 1).','ko');return}
+  try{
+    reg=reg||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+    if(!sub){st('#s3','Active d\'abord les notifications (étape 2).','ko');return}
+    st('#s3','Envoi demandé… verrouille ton téléphone maintenant.');
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON(),title:'Échanges',body:'Ça marche ! Les notifications sont prêtes.',delay:10000})});
+    const t=await r.text();let j={};try{j=JSON.parse(t)}catch(e){}
+    if(j.ok)st('#s3','Notification envoyée par le serveur (code '+j.status+'). Elle devrait être arrivée.','ok');
+    else st('#s3','Échec ('+r.status+') : '+String(j.error||j.detail||t).slice(0,250),'ko');
+  }catch(e){st('#s3','Erreur réseau : '+e.message,'ko')}
+});
+}
+</script>
+</body>
+</html>
