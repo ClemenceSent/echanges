@@ -202,6 +202,12 @@ main{padding:2px 0 120px}
 .bp button.nd[aria-pressed=true]{background:#475069;border-color:#475069;color:#fff}
 .wkr button.ndj{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--mut) 22%,transparent) 0 4px,transparent 4px 9px),var(--bg);color:var(--mut)}
 .bp button.er[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#dplan .sheet{display:flex;flex-direction:column;overflow:hidden;max-height:92dvh;padding-bottom:0}
+#dplan h2{flex:none;margin-bottom:8px}
+#dplan .brush{position:relative;top:0;flex:none;margin-bottom:0}
+.psc{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 0 6px;margin:0 calc(-1*max(4vw,18px));padding-left:max(4vw,18px);padding-right:max(4vw,18px)}
+.pft{flex:none;margin:0 calc(-1*max(4vw,18px));padding:10px max(4vw,18px) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.pft .btn{flex:1}
 .brush{position:sticky;top:-10px;z-index:3;background:var(--card);margin:0 calc(-1*max(4vw,18px)) 8px;padding:10px max(4vw,18px);box-shadow:0 8px 12px -10px rgb(0 0 0/.25)}
 .bp{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.bp::-webkit-scrollbar{display:none}.bp button{flex:none}
 .brow{display:flex;gap:8px;align-items:center;margin-top:8px}.brow .segp{flex:1}.brow .bp{overflow:visible}
@@ -265,19 +271,20 @@ main{padding:2px 0 120px}
 
 <div class="dlg" id="dplan" role="dialog" aria-modal="true" aria-labelledby="tplan"><div class="sheet">
   <h2 id="tplan">Mon planning</h2>
-  <p class="muted" style="margin-top:-6px;font-size:15px">Note tes postes en couleur. <b>Personne d'autre ne le voit</b> : il reste sur ce téléphone (et chiffré dans ta sauvegarde de secours), et n'apparaît jamais dans le tableau partagé. Il sert à vérifier la règle des jours sur 7 jours glissants.</p>
   <div class="brush"><div class="bp" id="bp"></div>
   <div class="brow"><div class="segp sm" id="bn"><button type="button" data-n="0" aria-pressed="true">Jour</button><button type="button" data-n="1" aria-pressed="false">Nuit</button></div><div class="bp"><button type="button" id="bnd" data-b="ND" aria-pressed="false" class="nd">Pas dispo</button><button type="button" id="bx" data-b="X" aria-pressed="false" class="er">Effacer</button></div></div></div>
+  <div class="psc">
   <p class="muted" style="font-size:13px;margin:0 0 10px">Choisis un poste, puis touche les dates. Re-touche une date pour l'enlever.</p>
   <div class="cal" id="cal"></div>
-  <input type="hidden" id="mx" value="4"><p class="muted" style="font-size:13px;margin:14px 0 0">Règle du service : 4 jours maximum sur 7 jours glissants.</p>
+  <input type="hidden" id="mx" value="4"><button class="btn ghost" id="calMore" type="button" style="width:100%;margin:10px 0 0">Semaines suivantes</button><p class="muted" style="font-size:13px;margin:14px 0 0">Règle du service : 4 jours maximum sur 7 jours glissants. Ton planning n'est visible que par toi : il reste sur ce téléphone et n'apparaît jamais dans le tableau partagé.</p>
   <div class="bk"><b>Code de secours</b>
-    <p>Ton planning est enregistré sur ce téléphone. Choisis un code de secours : il est sauvegardé chiffré et te permet de tout retrouver si tu changes de téléphone ou supprimes l'icône (prénom + code). Tu peux aussi taper ici un code de transfert de l'ancienne appli. Sans ton code, personne ne peut lire ta sauvegarde, même pas l'administratrice.</p>
+    <p>Ton planning est enregistré sur ce téléphone. Choisis un code de secours : il est sauvegardé chiffré et te permet de tout retrouver si tu changes de téléphone ou supprimes l'icône (prénom + code). Sans ton code, personne ne peut lire ta sauvegarde, même pas l'administratrice.</p>
     <div class="addrow"><input type="password" id="bkc" placeholder="Code secret (6 caractères min.)" autocomplete="new-password" maxlength="64"><button class="btn" id="bkOn" type="button">Sauvegarder</button></div>
     <button class="btn sm ghost" id="bkGet" type="button" style="margin-top:8px">Récupérer ma sauvegarde</button>
     <p class="bks" id="bkS"></p>
   </div>
-  <div class="acts" style="margin-top:16px"><button class="btn ghost" id="calMore">Semaines suivantes</button><button class="btn pri" data-close>Terminé</button></div>
+  </div>
+  <div class="acts pft"><button class="btn pri" data-close>Terminé</button></div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
