@@ -249,6 +249,15 @@ main{padding:2px 0 120px}
 .wkr button.on .wl{color:inherit;opacity:.75}
 .wkr button.td{box-shadow:inset 0 0 0 2px var(--blue)}
 .wkr button.past{opacity:.35}
+.mnav{display:flex;align-items:center;gap:8px;margin:8px 0 6px}
+.mnav b{flex:1;text-align:center;font-size:16px;text-transform:capitalize}
+.mnav button{width:44px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:700;cursor:pointer;color:var(--ink);line-height:1}
+.mnav button:disabled{opacity:.3;cursor:default}
+#dplan .mnav{margin:8px 0 0}
+.wkr button.om{opacity:.3}
+.wkr button.sug{box-shadow:inset 0 0 0 2px var(--ok)}
+.wkr button.off{opacity:.4;cursor:default}
+#pSel{margin:0 0 4px}
 .toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;max-width:90vw;box-shadow:var(--sh);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .toast.show{transform:translate(-50%,0)}
 </style>
@@ -262,8 +271,9 @@ main{padding:2px 0 120px}
     <div class="segp" id="nR"><button type="button" data-r="dates" aria-pressed="true">Des dates</button><button type="button" data-r="avoir" aria-pressed="false">À voir ensemble</button><button type="button" data-r="sans" aria-pressed="false">Sans retour</button></div>
   </div>
   <p class="nhint" id="nHint"></p>
-  <div class="cal" id="nCal"></div>
-  <button class="btn ghost" id="nMore" type="button" style="width:100%;margin:10px 0 16px">Semaines suivantes</button>
+  <div class="mnav" id="nNav"></div>
+  <div class="cal" id="nCal" style="margin-bottom:16px"></div>
+  <button class="btn ghost" id="nMore" type="button" hidden>Semaines suivantes</button>
   <div class="f"><label for="nN">Précision (facultatif)</label><input id="nN" maxlength="120" placeholder="ex. je préfère rendre un week-end"></div>
   <div class="check" id="nChk" hidden></div>
   <div class="acts"><button class="btn ghost" data-close>Annuler</button><button class="btn pri" id="nGo">Publier</button></div>
@@ -272,7 +282,11 @@ main{padding:2px 0 120px}
 <div class="dlg" id="dprop" role="dialog" aria-modal="true" aria-labelledby="tprop"><div class="sheet">
   <h2 id="tprop">Je me propose</h2>
   <p id="pTxt" style="margin-top:-6px;font-weight:600"></p>
-  <div class="f"><span class="lb" id="pLb">Ce qu'on te rend</span><div id="pOpts"></div></div>
+  <div class="f"><span class="lb">Ce que tu demandes en retour</span><div class="segp" id="pR"><button type="button" data-r="dates" aria-pressed="true">Mes jours</button><button type="button" data-r="avoir" aria-pressed="false">À voir ensemble</button><button type="button" data-r="sans" aria-pressed="false">Sans retour</button></div></div>
+  <p class="nhint" id="pHint"></p>
+  <div class="chips" id="pSel"></div>
+  <div class="mnav" id="pNav"></div>
+  <div class="cal" id="pCal" style="margin-bottom:16px"></div>
   <div class="check" id="pChk" hidden></div>
   <div class="acts"><button class="btn ghost" data-close>Annuler</button><button class="btn pri" id="pGo">Envoyer</button></div>
 </div></div>
@@ -280,11 +294,11 @@ main{padding:2px 0 120px}
 <div class="dlg" id="dplan" role="dialog" aria-modal="true" aria-labelledby="tplan"><div class="sheet">
   <h2 id="tplan">Mon planning</h2>
   <div class="brush"><div class="bp" id="bp"></div>
-  <div class="brow"><div class="segp sm" id="bn"><button type="button" data-n="0" aria-pressed="true">Jour</button><button type="button" data-n="1" aria-pressed="false">Nuit</button></div><div class="bp"><button type="button" id="bnd" data-b="ND" aria-pressed="false" class="nd">Pas dispo</button><button type="button" id="bx" data-b="X" aria-pressed="false" class="er">Effacer</button></div></div></div>
+  <div class="brow"><div class="segp sm" id="bn"><button type="button" data-n="0" aria-pressed="true">Jour</button><button type="button" data-n="1" aria-pressed="false">Nuit</button></div><div class="bp"><button type="button" id="bnd" data-b="ND" aria-pressed="false" class="nd">Pas dispo</button><button type="button" id="bx" data-b="X" aria-pressed="false" class="er">Effacer</button></div></div><div class="mnav" id="calNav"></div></div>
   <div class="psc">
   <p class="muted" style="font-size:13px;margin:0 0 10px">Choisis un poste, puis touche les dates. Re-touche une date pour l'enlever.</p>
   <div class="cal" id="cal"></div>
-  <input type="hidden" id="mx" value="4"><button class="btn ghost" id="calMore" type="button" style="width:100%;margin:10px 0 0">Semaines suivantes</button><p class="muted" style="font-size:13px;margin:14px 0 0">Règle du service : 4 jours maximum sur 7 jours glissants. Ton planning n'est visible que par toi : il reste sur ce téléphone et n'apparaît jamais dans le tableau partagé.</p>
+  <input type="hidden" id="mx" value="4"><button class="btn ghost" id="calMore" type="button" hidden>Semaines suivantes</button><p class="muted" style="font-size:13px;margin:14px 0 0">Règle du service : 4 jours maximum sur 7 jours glissants. Ton planning n'est visible que par toi : il reste sur ce téléphone et n'apparaît jamais dans le tableau partagé.</p>
   <div class="bk"><b>Code de secours</b>
     <p>Ton planning est enregistré sur ce téléphone. Choisis un code de secours : il est sauvegardé chiffré et te permet de tout retrouver si tu changes de téléphone ou supprimes l'icône (prénom + code). Sans ton code, personne ne peut lire ta sauvegarde, même pas l'administratrice.</p>
     <div class="addrow"><input type="password" id="bkc" placeholder="Code secret (6 caractères min.)" autocomplete="new-password" maxlength="64"><button class="btn" id="bkOn" type="button">Sauvegarder</button></div>
@@ -293,6 +307,14 @@ main{padding:2px 0 120px}
   </div>
   </div>
   <div class="acts pft"><button class="btn pri" data-close>Terminé</button></div>
+</div></div>
+<div class="dlg" id="dacc" role="dialog" aria-modal="true" aria-labelledby="tacc"><div class="sheet">
+  <h2 id="tacc">Valider l'échange</h2>
+  <p id="aTxt" style="margin-top:-6px;font-weight:600"></p>
+  <div class="f" id="aOptsW"><span class="lb">Le jour que tu prends en échange</span><div id="aOpts"></div></div>
+  <div class="sw" id="aSw" style="margin-bottom:12px"></div>
+  <div class="check" id="aChk" hidden></div>
+  <div class="acts"><button class="btn ghost" data-close>Annuler</button><button class="btn pri" id="aGo">Valider l'échange</button></div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -315,10 +337,15 @@ const monday=s=>{const d=pd(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k)
 const fmt=s=>pd(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}).replace(/\.$/,'');
 const fmtW=s=>'semaine du '+pd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
 const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
+const mStart=off=>{const t=pd(today);return new Date(t.getFullYear(),t.getMonth()+off,1)};
+const mdiff=s=>{const t=pd(today),d=pd(s);return (d.getFullYear()-t.getFullYear())*12+d.getMonth()-t.getMonth()};
+function mWeeks(off){const m=mStart(off),last=new Date(m.getFullYear(),m.getMonth()+1,0),W=[],w=pd(monday(ymd(m)));while(w<=last){W.push(new Date(w));w.setDate(w.getDate()+7)}return{W,mo:m.getMonth()}}
+const mNav=(off,min)=>'<button type="button" data-m="-1"'+(off<=min?' disabled':'')+' aria-label="Mois précédent">‹</button><b>'+esc(mStart(off).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))+'</b><button type="button" data-m="1" aria-label="Mois suivant">›</button>';
+const pYsOf=p=>Array.isArray(p.ys)&&p.ys.length?p.ys.filter(isDate):(isDate(p.y)?[p.y]:[]);
 
 const POSTES=[{k:'IOA',l:'IOA',c:'#16a34a'},{k:'SMUR',l:'SMUR',c:'#eab308',d:1},{k:'A',l:'Secteur A',c:'#2563eb'},{k:'B',l:'Secteur B',c:'#db2777'},{k:'C',l:'Secteur C',c:'#7c3aed'},{k:'URG',l:'Urgences (poste à définir)',c:'#6b7280'}];
 const PO=k=>POSTES.find(x=>x.k===k);let brush='IOA',brushN=0;
-let masq=ls.get('masques',[]),showHid=false,ann=[],props=[],plan=ls.get('plan',{jours:[],max:4}),uid=ls.get('uid',null),db=null,planRef=null,filt='tous',weeks=6,nYs=[],cur=null;
+let calM=0,nM=0,pM=0,pYs=[],pMode='dates',editId=null,curP=null,masq=ls.get('masques',[]),showHid=false,ann=[],props=[],plan=ls.get('plan',{jours:[],max:4}),uid=ls.get('uid',null),db=null,planRef=null,filt='tous',weeks=6,nYs=[],cur=null;
 if(!plan.postes||typeof plan.postes!=='object')plan.postes={};if(!Array.isArray(plan.indispo))plan.indispo=[];plan.max=4;
 if(!uid){uid='l'+Math.random().toString(36).slice(2,12);ls.set('uid',uid)}
 const me=$('#me');me.value=ls.get('prenom','');
@@ -394,12 +421,12 @@ function render(){
     if(pris&&acc)h+='<p class="note" style="font-size:13px;font-weight:600">Plannings : '+esc(a.prenom||'?')+(a.okA?' ✓':' en attente')+' · '+esc(acc.prenom||'?')+(a.okP?' ✓':' en attente')+'</p>';
     if(c)h+='<div class="compat '+(c.ok?'ok':'no')+'">'+esc(c.t)+'</div>';
     if(mine){
-      h+='<div class="props">'+(P.length?P.map(p=>{const o=isDate(p.y)?simulateAuthor(a.x,p.y):[];return'<div class="prop"><span><b>'+esc(p.prenom)+'</b> fait ton '+esc(fmt(a.x))+(isDate(p.y)?', tu fais son '+esc(fmt(p.y)):p.avoir?', retour à voir ensemble':' sans retour')+(o.length?' <span style="color:var(--warn)">— attention, '+esc(o[0])+'</span>':'')+'</span>'+(p.statut==='decline'?'<span class="muted" style="font-weight:700">Déclinée</span>':pris?(a.accepte===p.id?'<b style="color:var(--ok)">Acceptée</b>':''):'<span class="pbt"><button class="btn sm ghost" data-dec="'+esc(p.id)+'">Décliner</button><button class="btn sm pri" data-acc="'+esc(p.id)+'" data-a="'+esc(a.id)+'">Accepter</button></span>')+'</div>'}).join(''):'<span class="muted" style="font-size:14px;font-weight:600">Pas encore de proposition.</span>')+'</div>';
-      h+='<div class="acts">'+(pris?'<button class="btn sm" data-reo="'+esc(a.id)+'">Remettre à pourvoir</button>':'<button class="btn sm pri" data-found="'+esc(a.id)+'">Trouvé, archiver</button>')+'<button class="btn sm" data-del="'+esc(a.id)+'">Supprimer</button></div>';
+      h+='<div class="props">'+(P.length?P.map(p=>{const pys=pYsOf(p),o=pys.length===1?simulateAuthor(a.x,pys[0]):[];return'<div class="prop"><span><b>'+esc(p.prenom)+'</b> fait ton '+esc(fmt(a.x))+(pris&&a.accepte===p.id&&isDate(p.y)?', tu fais son '+esc(fmt(p.y)):pys.length?', en retour tu fais son '+esc(pys.map(fmt).join(' ou ')):p.avoir?', retour à voir ensemble':' sans retour')+(o.length?' <span style="color:var(--warn)">— attention, '+esc(o[0])+'</span>':'')+'</span>'+(p.statut==='decline'?'<span class="muted" style="font-weight:700">Déclinée</span>':pris?(a.accepte===p.id?'<b style="color:var(--ok)">Acceptée</b>':''):'<span class="pbt"><button class="btn sm ghost" data-dec="'+esc(p.id)+'">Décliner</button><button class="btn sm pri" data-acc="'+esc(p.id)+'" data-a="'+esc(a.id)+'">Accepter</button></span>')+'</div>'}).join(''):'<span class="muted" style="font-size:14px;font-weight:600">Pas encore de proposition.</span>')+'</div>';
+      h+='<div class="acts">'+(pris?'<button class="btn sm" data-reo="'+esc(a.id)+'">Remettre à pourvoir</button>':'<button class="btn sm pri" data-found="'+esc(a.id)+'">Trouvé, archiver</button><button class="btn sm" data-edit="'+esc(a.id)+'">Modifier</button>')+'<button class="btn sm" data-del="'+esc(a.id)+'">Supprimer</button></div>';
     }else if(!pris){
       const mp=P.find(p=>p.uid===uid&&p.statut!=='decline'),md=P.find(p=>p.uid===uid&&p.statut==='decline');
       if(md&&!mp)h+='<p class="note" style="color:var(--warn);font-weight:700">'+esc(a.prenom||'')+' a décliné ta proposition.</p>';
-      h+='<div class="acts">'+(mp?'<span class="muted" style="font-size:15px;align-self:center">Proposition envoyée'+(isDate(mp.y)?' (retour le '+esc(fmt(mp.y))+')':'')+'</span><button class="btn sm" data-unp="'+esc(mp.id)+'">Retirer</button>':'<button class="btn pri" data-prop="'+esc(a.id)+'">Je me propose</button>'+(masq.includes(a.id)?'<button class="btn ghost" data-unhide="'+esc(a.id)+'">Ré-afficher</button>':'<button class="btn ghost" data-hide="'+esc(a.id)+'">Pas dispo</button>'))+'</div>';
+      h+='<div class="acts">'+(mp?'<span class="muted" style="font-size:15px;align-self:center">Proposition envoyée'+(pYsOf(mp).length?' (retour : '+esc(pYsOf(mp).map(fmt).join(' ou '))+')':'')+'</span><button class="btn sm" data-unp="'+esc(mp.id)+'">Retirer</button>':'<button class="btn pri" data-prop="'+esc(a.id)+'">Je me propose</button>'+(masq.includes(a.id)?'<button class="btn ghost" data-unhide="'+esc(a.id)+'">Ré-afficher</button>':'<button class="btn ghost" data-hide="'+esc(a.id)+'">Pas dispo</button>'))+'</div>';
     }
     {const nP=P.filter(p=>p.statut!=='decline').length;if(nP&&!mine&&!pris)h+='<p class="note" style="font-size:14px">'+nP+' proposition'+(nP>1?'s':'')+'</p>';}
     return h+'</div></article>';
@@ -512,22 +539,20 @@ function nDraw(){
   $('#nSum').innerHTML=x?'<div class="nx-sel"><span>À remplacer</span><b>'+esc(fmt(x))+(po?' · '+esc(po.k):'')+'</b><button type="button" class="btn sm ghost" id="nChg">Changer</button></div>'+(rmode==='dates'&&nYs.length?'<div class="chips">'+nYs.map(y=>'<span class="chip good">'+esc(fmt(y))+'</span>').join('')+'</div>':''):'';
   $('#nPw').hidden=!x;$('#nRw').hidden=!x;
   for(const b of $('#nR').children)b.setAttribute('aria-pressed',b.dataset.r===rmode);
-  const showCal=!x||rmode==='dates';$('#nCal').hidden=!showCal;$('#nMore').hidden=!showCal;
+  const showCal=!x||rmode==='dates';$('#nCal').hidden=!showCal;$('#nNav').hidden=!showCal;$('#nNav').innerHTML=mNav(nM,0);
   $('#nHint').textContent=!x?'Touche le poste que tu veux faire remplacer (tes postes sont en couleur).':rmode==='dates'?'Touche les jours libres que tu peux rendre (plusieurs possibles).':rmode==='avoir'?'Vous déciderez ensemble du jour à rendre.':'Tu cherches juste quelqu\'un, sans rien rendre.';
-  const start=pd(monday(today)),set=new Set(plan.jours);let h='';
-  for(let w=0;w<nWeeks;w++){
-    const a=new Date(start);a.setDate(start.getDate()+w*7);const z=new Date(a);z.setDate(a.getDate()+6);let cells='';
+  const set=new Set(plan.jours),{W,mo}=mWeeks(nM);let h='';
+  for(const a of W){
+    const z=new Date(a);z.setDate(a.getDate()+6);let cells='';
     const s2=new Set(set);if(x){s2.delete(x)}for(const y of nYs)s2.add(y);let n=0;const bad2=x&&rmode==='dates'?badDays(s2):new Set();
     for(let i=0;i<7;i++){const d=new Date(a);d.setDate(a.getDate()+i);const ds=ymd(d),on=set.has(ds),ps=on?plan.postes[ds]:null,p2=ps&&PO(ps.s);if(s2.has(ds))n++;
-      const isnd=(plan.indispo||[]).includes(ds);const cls=(isnd?'ndj ':'')+(on?'on':'')+(p2&&p2.d?' dk':'')+(ds<today?' past':'')+(ds===x?' sel-x':'')+(nYs.includes(ds)?' sel-y':'')+(bad2.has(ds)?' bad':'')+(x&&on&&ds!==x?' dim':'');
+      const isnd=(plan.indispo||[]).includes(ds);const cls=(isnd?'ndj ':'')+(on?'on':'')+(p2&&p2.d?' dk':'')+(ds<today?' past':'')+(ds===x?' sel-x':'')+(nYs.includes(ds)?' sel-y':'')+(bad2.has(ds)?' bad':'')+(x&&on&&ds!==x?' dim':'')+(d.getMonth()!==mo?' om':'');
       cells+='<button type="button" data-nd="'+ds+'" class="'+cls+'"'+(p2?' style="--c:'+p2.c+'"':'')+(ds<today?' disabled':'')+'><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+(ds===x?'<span class="pt">DONNÉ</span>':nYs.includes(ds)?'<span class="pt">RENDU</span>':on?'<span class="pt">'+(p2?esc(p2.k):'')+'</span>':'')+'</button>'}
-    const mo=dd=>dd.toLocaleDateString('fr-FR',{month:'long'});
-    const lab=a.getMonth()===z.getMonth()?'Du '+a.getDate()+' au '+z.getDate()+' '+mo(z):'Du '+a.getDate()+' '+mo(a)+' au '+z.getDate()+' '+mo(z);
-    h+='<div class="wkh"><span>'+esc(lab)+'</span>'+(cells.includes(' bad"')?'<b class="over">Trop de jours</b>':'')+'</div><div class="wkr">'+cells+'</div>';
+    h+=(/ bad[" ]/.test(cells)?'<div class="wkh"><span></span><b class="over">Trop de jours</b></div>':'')+'<div class="wkr">'+cells+'</div>';
   }
   $('#nCal').innerHTML=h;nCheck();
 }
-$('#bnew').addEventListener('click',()=>{if(needName())return;nYs=[];nStep='x';rmode='dates';nWeeks=6;$('#nP').value='Jour';for(const x of $('#nPs').children)x.setAttribute('aria-pressed',x.dataset.v==='Jour');$('#nX').value='';$('#nN').value='';nDraw();open('#dnew')});
+$('#bnew').addEventListener('click',()=>{if(needName())return;editId=null;nM=0;$('#tnew').textContent='Je cherche quelqu\'un';$('#nGo').textContent='Publier';nYs=[];nStep='x';rmode='dates';nWeeks=6;$('#nP').value='Jour';for(const x of $('#nPs').children)x.setAttribute('aria-pressed',x.dataset.v==='Jour');$('#nX').value='';$('#nN').value='';nDraw();open('#dnew')});
 $('#nCal').addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if(!b||b.disabled)return;const d=b.dataset.nd,x=$('#nX').value;
   if(!x||nStep==='x'){$('#nX').value=d;nStep='y';nYs=nYs.filter(y=>y!==d);const ps=plan.postes[d];const v=ps&&ps.n?'Nuit':'Jour';$('#nP').value=v;for(const q of $('#nPs').children)q.setAttribute('aria-pressed',q.dataset.v===v);nDraw();return}
   if(d===x)return;
@@ -537,9 +562,14 @@ $('#nCal').addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if
 $('#nSum').addEventListener('click',e=>{if(e.target.id==='nChg'){$('#nX').value='';nStep='x';nYs=[];nDraw()}});
 $('#nR').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){rmode=b.dataset.r;nDraw()}});
 $('#nMore').addEventListener('click',()=>{nWeeks+=4;nDraw()});
+$('#nNav').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled){nM=Math.max(0,Math.min(24,nM+ +b.dataset.m));nDraw()}});
+$('#calNav').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled){calM=Math.max(-1,Math.min(24,calM+ +b.dataset.m));drawCal()}});
+$('#pNav').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled){pM=Math.max(0,Math.min(24,pM+ +b.dataset.m));pDraw()}});
+function openEdit(a){nYs=(a.ys||[]).filter(isDate);rmode=nYs.length?'dates':(a.rendre||'avoir');nStep='y';$('#nX').value=a.x;$('#nP').value=a.poste||'Jour';for(const q of $('#nPs').children)q.setAttribute('aria-pressed',q.dataset.v===$('#nP').value);$('#nN').value=a.note||'';editId=a.id;nM=Math.max(0,mdiff(a.x));$('#tnew').textContent='Modifier ma demande';$('#nGo').textContent='Enregistrer';nDraw();open('#dnew')}
 $('#nGo').addEventListener('click',async()=>{
   const x=$('#nX').value;if(!isDate(x)||x<today){toast('Choisis le jour à faire remplacer.');return}
   if(!db){toast('Connexion au tableau partagé indisponible.');return}
+  if(editId){try{await db.collection('annonces').doc(editId).update({x,ys:rmode==='dates'?nYs.filter(y=>y!==x):[],rendre:rmode==='dates'&&!nYs.length?'avoir':rmode,poste:$('#nP').value,px:plan.postes[x]||null,note:$('#nN').value.trim().slice(0,120)});close($('#nGo'));toast('Demande modifiée.');editId=null}catch(e){toast('Erreur d\'enregistrement, réessaie.')}return}
   const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   try{await db.collection('annonces').doc(id).set({x,ys:rmode==='dates'?nYs.filter(y=>y!==x):[],rendre:rmode==='dates'&&!nYs.length?'avoir':rmode,poste:$('#nP').value,px:plan.postes[x]||null,note:$('#nN').value.trim().slice(0,120),prenom:me.value.trim().slice(0,30),uid,statut:'ouvert',created:Date.now()});close($('#nGo'));toast('Annonce publiée.');notifier('annonce',id)}
   catch(e){toast('Erreur d\'enregistrement, réessaie.')}
@@ -547,24 +577,67 @@ $('#nGo').addEventListener('click',async()=>{
 
 /* proposition */
 function pCheck(){
-  const c=$('#pChk'),v=(document.querySelector('input[name=py]:checked')||{}).value;
-  if(!cur||!hasPlan()){c.hidden=false;c.className='check';c.textContent='Saisis ton planning pour vérifier la règle des '+plan.max+' jours.';return}
-  c.hidden=false;
+  const c=$('#pChk');c.hidden=false;
+  if(!cur||!hasPlan()){c.className='check';c.textContent='Saisis ton planning pour vérifier la règle des '+plan.max+' jours.';return}
   if(plan.jours.includes(cur.x)){c.className='check no';c.textContent='Tu travailles déjà le '+fmt(cur.x)+'.';return}
   if((plan.indispo||[]).includes(cur.x)){c.className='check no';c.textContent='Tu as noté que tu n\'es pas dispo le '+fmt(cur.x)+'.';return}
-  const y=v==='none'||v==='avoir'?null:v;
-  if(y&&!plan.jours.includes(y)){c.className='check no';c.textContent='Le '+fmt(y)+' n\'est pas dans ton planning : il n\'y a rien à te rendre ce jour-là.';return}
-  const o=simulate(cur.x,y);
-  if(o.length){c.className='check no';c.textContent='Attention, tu ferais '+o[0].split(' : ')[1]+' sur la '+o[0].split(' : ')[0]+'.';return}
+  if(pMode==='dates'&&!pYs.length){c.className='check';c.textContent='Touche au moins un de tes jours, ou choisis « À voir ensemble ».';return}
+  const ys=pMode==='dates'?pYs:[];
+  if(!ys.length){const o=simulate(cur.x,null);if(o.length){c.className='check no';c.textContent='Attention, tu ferais '+o[0].split(' : ')[1]+' sur la '+o[0].split(' : ')[0]+'.';return}c.className='check ok';c.textContent='OK avec ton planning.';return}
+  const bad=ys.filter(y=>simulate(cur.x,y).length);
+  if(bad.length===ys.length){c.className='check no';c.textContent='Attention : quel que soit le jour repris, tu dépasserais '+plan.max+' jours sur 7 autour du '+fmt(cur.x)+'.';return}
+  if(bad.length){c.className='check no';c.textContent='Si '+(cur.prenom||'elle')+' prend le '+bad.map(fmt).join(' ou le ')+', tu dépasserais '+plan.max+' jours sur 7. Retire-le pour être tranquille.';return}
+  c.className='check ok';c.textContent='OK avec ton planning, quel que soit le jour choisi.';
+}
+function pDraw(){
+  const x=cur.x,ys=(cur.ys||[]).filter(isDate),set=new Set(plan.jours),show=pMode==='dates';
+  for(const b of $('#pR').children)b.setAttribute('aria-pressed',b.dataset.r===pMode);
+  $('#pNav').hidden=!show;$('#pCal').hidden=!show;$('#pSel').hidden=!show;
+  $('#pHint').textContent=show?(hasPlan()?'Touche tes jours de travail (en couleur) que '+(cur.prenom||'ta collègue')+' pourrait faire à ta place, même à une autre période. Elle choisira.'+(ys.length?' Contour vert : jours où elle est dispo.':''):'Remplis d\'abord ton planning pour choisir tes jours.'):pMode==='avoir'?'Vous déciderez ensemble du jour à rendre.':'Tu la dépannes sans rien demander en retour.';
+  $('#pSel').innerHTML=pYs.map(y=>'<span class="chip good">'+esc(fmt(y))+'</span>').join('');
+  if(show){const{W,mo}=mWeeks(pM);$('#pNav').innerHTML=mNav(pM,0);let h='';
+    for(const a of W){let cells='';for(let i=0;i<7;i++){const d=new Date(a);d.setDate(a.getDate()+i);const s=ymd(d),on=set.has(s),ps=on?plan.postes[s]:null,po=ps&&PO(ps.s),past=s<today,sel=pYs.includes(s);
+      cells+='<button type="button" data-pd="'+s+'" class="'+(on?'on':'')+(po&&po.d?' dk':'')+(past?' past':'')+(s===x?' sel-x':'')+(sel?' sel-y':'')+(ys.includes(s)&&!sel?' sug':'')+(d.getMonth()!==mo?' om':'')+(!on&&s!==x?' off':'')+'"'+(po?' style="--c:'+po.c+'"':'')+(past?' disabled':'')+'><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+(s===x?'<span class="pt">TU FAIS</span>':sel?'<span class="pt">RENDU</span>':on?'<span class="pt">'+(po?esc(po.k):'')+'</span>':'')+'</button>'}
+      h+='<div class="wkr">'+cells+'</div>'}
+    $('#pCal').innerHTML=h}
+  pCheck();
+}
+$('#pR').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){pMode=b.dataset.r;pDraw()}});
+$('#pCal').addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(!b||b.disabled)return;const s=b.dataset.pd;if(s===cur.x)return;
+  if(!plan.jours.includes(s)){toast('Choisis un jour où tu travailles (en couleur).');return}
+  if(pYs.includes(s))pYs=pYs.filter(y=>y!==s);else{if(pYs.length>=10){toast('10 jours maximum.');return}pYs=[...pYs,s].sort()}pDraw()});
+$('#pGo').addEventListener('click',async()=>{
+  if(pMode==='dates'&&!pYs.length){toast('Touche au moins un de tes jours, ou choisis « À voir ensemble ».');return}
+  if(!db)return;
+  const ys=pMode==='dates'?pYs:[],pys={};for(const y of ys)pys[y]=plan.postes[y]||null;
+  const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await db.collection('props').doc(id).set({annonce:cur.id,ys,pys,y:ys.length===1?ys[0]:'',avoir:pMode==='avoir',py:ys.length===1?pys[ys[0]]:null,prenom:me.value.trim().slice(0,30),uid,created:Date.now()});close($('#pGo'));toast('Proposition envoyée.');notifier('prop',id)}
+  catch(e){toast('Erreur d\'envoi, réessaie.')}
+});
+/* validation d'un échange par l'autrice */
+function aDraw(){
+  const a=cur,p=curP,ys=pYsOf(p),v=(document.querySelector('input[name=ay]:checked')||{}).value,y=isDate(v)?v:null,po=plan.postes[a.x]&&PO(plan.postes[a.x].s),yp=y&&p.pys&&p.pys[y]&&PO(p.pys[y].s);
+  $('#aSw').innerHTML='<span class="out">Tu donnes<b>'+esc(fmt(a.x))+(po?' · '+esc(po.k):'')+'</b></span>'+(y?'<span class="in">Tu prends<b>'+esc(fmt(y))+(yp?' · '+esc(yp.k):'')+'</b></span>':'<span class="in">En retour<b>'+(p.avoir?'À voir ensemble':'Rien, elle te dépanne')+'</b></span>');
+  const c=$('#aChk');if(!y||!hasPlan()){c.hidden=true;return}c.hidden=false;
+  if(plan.jours.includes(y)){c.className='check no';c.textContent='Tu travailles déjà le '+fmt(y)+'.';return}
+  const o=simulate(y,a.x);if(o.length){c.className='check no';c.textContent='Attention, tu ferais '+o[0].split(' : ')[1]+' sur la '+o[0].split(' : ')[0]+'.';return}
   c.className='check ok';c.textContent='OK avec ton planning.';
 }
-document.addEventListener('change',e=>{if(e.target.name==='py')pCheck()});
-$('#pGo').addEventListener('click',async()=>{
-  const v=(document.querySelector('input[name=py]:checked')||{}).value;if(!v){toast('Choisis le jour à te faire rendre.');return}
-  if(!db)return;
-  const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  try{await db.collection('props').doc(id).set({annonce:cur.id,y:isDate(v)?v:'',avoir:v==='avoir',py:isDate(v)&&plan.postes[v]||null,prenom:me.value.trim().slice(0,30),uid,created:Date.now()});close($('#pGo'));toast('Proposition envoyée.');notifier('prop',id)}
-  catch(e){toast('Erreur d\'envoi, réessaie.')}
+function openAccept(a,p){
+  cur=a;curP=p;const ys=pYsOf(p);
+  $('#aTxt').textContent=(p.prenom||'Ta collègue')+' fait ton '+(a.poste==='Nuit'?'nuit':'jour')+' du '+fmt(a.x)+'.';
+  $('#aOptsW').hidden=!ys.length;
+  const ok=y=>!plan.jours.includes(y)&&!simulate(y,a.x).length,first=ys.find(ok)||ys[0];
+  $('#aOpts').innerHTML=ys.map(y=>{const yp=p.pys&&p.pys[y]&&PO(p.pys[y].s);return'<label class="opt"><input type="radio" name="ay" value="'+esc(y)+'"'+(y===first?' checked':'')+'>'+esc(fmt(y))+(yp?' · '+esc(yp.k):'')+(hasPlan()?(ok(y)?' <span style="color:var(--ok);font-weight:600">· compatible</span>':' <span style="color:var(--warn);font-weight:600">· attention</span>'):'')+'</label>'}).join('');
+  aDraw();open('#dacc');
+}
+document.addEventListener('change',e=>{if(e.target.name==='ay')aDraw()});
+$('#aGo').addEventListener('click',async()=>{
+  const a=cur,p=curP;if(!a||!p||!db)return;const ys=pYsOf(p),v=(document.querySelector('input[name=ay]:checked')||{}).value,y=isDate(v)?v:'';
+  if(ys.length&&!y){toast('Choisis le jour que tu prends.');return}
+  try{await db.collection('props').doc(p.id).update({y,py:y&&p.pys?(p.pys[y]||null):(p.py||null)});
+    await db.collection('annonces').doc(a.id).update({statut:'pris',accepte:p.id});notifier('accepte',p.id);close($('#aGo'));toast('Échange validé. Mets à jour ton planning en haut de la page.');window.scrollTo({top:0,behavior:'smooth'})}
+  catch(e){toast('Erreur, réessaie dans un instant.')}
 });
 
 /* actions sur la liste */
@@ -574,6 +647,7 @@ $('#list').addEventListener('click',async e=>{
   if(b.dataset.hide){masq=[...masq.filter(x=>ann.some(a=>a.id===x)),b.dataset.hide];ls.set('masques',masq);render();toast('Demande masquée sur ton téléphone.');return}
   if(b.dataset.unhide){masq=masq.filter(x=>x!==b.dataset.unhide);ls.set('masques',masq);render();return}
   if(b.dataset.showhid){showHid=!showHid;render();return}
+  if(b.dataset.edit){const a=ann.find(x=>x.id===b.dataset.edit);if(a)openEdit(a);return}
   if(b.dataset.arch||b.dataset.back){filt=b.dataset.arch?'archive':'tous';document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===filt));dayF='';render();window.scrollTo({top:0,behavior:'smooth'});return}
   if(!db)return;
   try{
@@ -581,11 +655,11 @@ $('#list').addEventListener('click',async e=>{
       if(needName())return;cur=ann.find(a=>a.id===b.dataset.prop);if(!cur)return;
       const ys=(cur.ys||[]).filter(isDate).sort(),c=compat(cur);
       $('#pTxt').textContent='Tu fais le '+fmt(cur.x)+' ('+(cur.poste==='Nuit'?'nuit':'jour')+') à la place de '+(cur.prenom||'ta collègue')+'.';
-      $('#pLb').textContent=ys.length?'Le jour que '+(cur.prenom||'elle')+' fait à ta place':'Retour';
-      $('#pOpts').innerHTML=(ys.length?ys.map((y,i)=>'<label class="opt"><input type="radio" name="py" value="'+esc(y)+'"'+((c?.good||[])[0]===y||(!c?.good?.length&&i===0)?' checked':'')+'>'+esc(fmt(y))+(c?.good?.includes(y)?' <span style="color:var(--ok);font-weight:600">· compatible</span>':'')+'</label>').join(''):'')+'<label class="opt"><input type="radio" name="py" value="avoir"'+(!ys.length&&cur.rendre==='avoir'?' checked':'')+'>À voir ensemble plus tard</label><label class="opt"><input type="radio" name="py" value="none"'+(!ys.length&&cur.rendre!=='avoir'?' checked':'')+'>Pas de retour, je dépanne</label>';
-      pCheck();open('#dprop');
+      pYs=(c?.good||[]).slice();pMode=pYs.length||ys.length?'dates':(cur.rendre==='sans'?'sans':cur.rendre==='avoir'?'avoir':'dates');
+      pM=Math.max(0,mdiff(pYs[0]||ys[0]||cur.x));
+      pDraw();open('#dprop');
     }else if(b.dataset.acc){
-      await db.collection('annonces').doc(b.dataset.a).update({statut:'pris',accepte:b.dataset.acc});notifier('accepte',b.dataset.acc);toast('Échange accepté. Mets à jour ton planning en haut de la page.');window.scrollTo({top:0,behavior:'smooth'});
+      const a=ann.find(x=>x.id===b.dataset.a),p=props.find(x=>x.id===b.dataset.acc);if(a&&p)openAccept(a,p);
     }else if(b.dataset.dec){
       if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer';return}
       await db.collection('props').doc(b.dataset.dec).update({statut:'decline'});notifier('decline',b.dataset.dec);toast('Proposition déclinée.');
@@ -604,21 +678,19 @@ $('#list').addEventListener('click',async e=>{
 
 /* planning */
 function drawCal(){
-  const start=pd(monday(today)),set=new Set(plan.jours),nd=new Set(plan.indispo||[]),bad=badDays(set);let h='';
-  const mo=d=>d.toLocaleDateString('fr-FR',{month:'long'});
-  for(let w=0;w<weeks;w++){
-    const a=new Date(start);a.setDate(start.getDate()+w*7);const z=new Date(a);z.setDate(a.getDate()+6);
+  const set=new Set(plan.jours),nd=new Set(plan.indispo||[]),bad=badDays(set),{W,mo}=mWeeks(calM);let h='';
+  $('#calNav').innerHTML=mNav(calM,-1);
+  for(const a of W){
     let n=0,cells='';
     for(let i=0;i<7;i++){const d=new Date(a);d.setDate(a.getDate()+i);const s=ymd(d),on=set.has(s);if(on)n++;
       const ps=on?plan.postes[s]:null,po=ps&&PO(ps.s);
-      cells+='<button type="button" data-d="'+s+'" class="'+(on?'on':'')+(po&&po.d?' dk':'')+(s<today?' past':'')+(s===today?' td':'')+(bad.has(s)?' bad':'')+(nd.has(s)?' ndj':'')+'"'+(po?' style="--c:'+po.c+'"':'')+' aria-pressed="'+on+'" aria-label="'+esc(fmt(s))+(nd.has(s)?', pas dispo':'')+(po?', '+esc(po.l)+(ps.n?' nuit':' jour'):'')+'"><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+(on?'<span class="pt">'+(po?esc(po.k):'')+(ps&&ps.n?' <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>':'')+'</span>':nd.has(s)?'<span class="pt">PAS DISPO</span>':'')+'</button>'}
-    const lab=a.getMonth()===z.getMonth()?'Du '+a.getDate()+' au '+z.getDate()+' '+mo(z):'Du '+a.getDate()+' '+mo(a)+' au '+z.getDate()+' '+mo(z);
-    h+='<div class="wkh"><span>'+esc(lab)+(w===0?' · cette semaine':'')+'</span>'+(cells.includes(' bad"')?'<b class="over">Trop de jours</b>':'')+'</div><div class="wkr">'+cells+'</div>';
+      cells+='<button type="button" data-d="'+s+'" class="'+(on?'on':'')+(po&&po.d?' dk':'')+(s<today?' past':'')+(s===today?' td':'')+(bad.has(s)?' bad':'')+(nd.has(s)?' ndj':'')+(d.getMonth()!==mo?' om':'')+'"'+(po?' style="--c:'+po.c+'"':'')+' aria-pressed="'+on+'" aria-label="'+esc(fmt(s))+(nd.has(s)?', pas dispo':'')+(po?', '+esc(po.l)+(ps.n?' nuit':' jour'):'')+'"><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+(on?'<span class="pt">'+(po?esc(po.k):'')+(ps&&ps.n?' <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>':'')+'</span>':nd.has(s)?'<span class="pt">PAS DISPO</span>':'')+'</button>'}
+    h+=(cells.includes(' bad"')||cells.includes(' bad ')?'<div class="wkh"><span></span><b class="over">Trop de jours</b></div>':'')+'<div class="wkr">'+cells+'</div>';
   }
   $('#cal').innerHTML=h;
 }
 let saveT;function savePlan(){ls.set('plan',plan);bkLater();clearTimeout(saveT);saveT=setTimeout(()=>{if(planRef)planRef.set({jours:plan.jours,max:plan.max}).catch(()=>{})},600);render()}
-$('#bplan').addEventListener('click',()=>{$('#mx').value=plan.max;bkStatus();drawBrush();drawCal();open('#dplan')});
+$('#bplan').addEventListener('click',()=>{calM=0;$('#mx').value=plan.max;bkStatus();drawBrush();drawCal();open('#dplan')});
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d,set=new Set(plan.jours),cu=plan.postes[d];
   const nd=new Set(plan.indispo||[]);
   if(brush==='ND'){if(nd.has(d))nd.delete(d);else{nd.add(d);set.delete(d);delete plan.postes[d]}}
