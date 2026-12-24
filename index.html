@@ -261,11 +261,17 @@ main{padding:2px 0 120px}
 .wkr button.sug{box-shadow:inset 0 0 0 2px var(--ok)}
 .wkr button.off{opacity:.4;cursor:default}
 #pSel{margin:0 0 4px}
+.chip.ced{background:var(--warnb);color:var(--warn)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;font-weight:700;color:var(--mut);margin:0 0 8px}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.leg .lx{background:var(--warnb);box-shadow:inset 0 0 0 2px var(--warn)}.leg .ly{background:var(--ok)}
+#nK{margin-bottom:12px}
 .toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;max-width:90vw;box-shadow:var(--sh);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .toast.show{transform:translate(-50%,0)}
 </style>
 <div class="dlg" id="dnew" role="dialog" aria-modal="true" aria-labelledby="tnew"><div class="sheet">
   <h2 id="tnew">Je cherche quelqu'un</h2>
+  <div class="segp" id="nK"><button type="button" data-k="un" aria-pressed="true">Un jour précis</button><button type="button" data-k="multi" aria-pressed="false">Un jour au choix</button></div>
   <input type="hidden" id="nX">
   <div class="nsum" id="nSum"></div>
   <div class="f" id="nPw"><span class="lb">Poste</span><div class="segp" id="nPs"><button type="button" data-v="Jour" aria-pressed="true">Jour</button><button type="button" data-v="Nuit" aria-pressed="false">Nuit</button></div></div>
@@ -275,6 +281,7 @@ main{padding:2px 0 120px}
   </div>
   <p class="nhint" id="nHint"></p>
   <div class="mnav" id="nNav"></div>
+  <p class="leg" id="nLeg"><span><i class="lx"></i>À céder : sort de ton planning</span><span><i class="ly"></i>Je fais : s'ajoute à ton planning</span></p>
   <div class="cal" id="nCal" style="margin-bottom:16px"></div>
   <button class="btn ghost" id="nMore" type="button" hidden>Semaines suivantes</button>
   <div class="f"><label for="nN">Précision (facultatif)</label><input id="nN" maxlength="120" placeholder="ex. je préfère rendre un week-end"></div>
@@ -285,10 +292,12 @@ main{padding:2px 0 120px}
 <div class="dlg" id="dprop" role="dialog" aria-modal="true" aria-labelledby="tprop"><div class="sheet">
   <h2 id="tprop">Je me propose</h2>
   <p id="pTxt" style="margin-top:-6px;font-weight:600"></p>
+  <div class="f" id="pXw"><span class="lb">Le jour que tu prends</span><div id="pXs"></div></div>
   <div class="f"><span class="lb">Ce que tu demandes en retour</span><div class="segp" id="pR"><button type="button" data-r="dates" aria-pressed="true">Mes jours</button><button type="button" data-r="avoir" aria-pressed="false">À voir ensemble</button><button type="button" data-r="sans" aria-pressed="false">Sans retour</button></div></div>
   <p class="nhint" id="pHint"></p>
   <div class="chips" id="pSel"></div>
   <div class="mnav" id="pNav"></div>
+  <p class="leg" id="pLeg"><span><i class="lx"></i>À céder : sort de ton planning</span><span><i class="ly"></i>Je fais : s'ajoute à ton planning</span></p>
   <div class="cal" id="pCal" style="margin-bottom:16px"></div>
   <div class="check" id="pChk" hidden></div>
   <div class="acts"><button class="btn ghost" data-close>Annuler</button><button class="btn pri" id="pGo">Envoyer</button></div>
@@ -344,11 +353,13 @@ const mStart=off=>{const t=pd(today);return new Date(t.getFullYear(),t.getMonth(
 const mdiff=s=>{const t=pd(today),d=pd(s);return (d.getFullYear()-t.getFullYear())*12+d.getMonth()-t.getMonth()};
 function mWeeks(off){const m=mStart(off),last=new Date(m.getFullYear(),m.getMonth()+1,0),W=[],w=pd(monday(ymd(m)));while(w<=last){W.push(new Date(w));w.setDate(w.getDate()+7)}return{W,mo:m.getMonth()}}
 const mNav=(off,min)=>'<button type="button" data-m="-1"'+(off<=min?' disabled':'')+' aria-label="Mois précédent">‹</button><b>'+esc(mStart(off).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))+'</b><button type="button" data-m="1" aria-label="Mois suivant">›</button>';
+const axs=a=>Array.isArray(a.xs)&&a.xs.length?a.xs.filter(isDate).sort():[a.x].filter(isDate);
+const isMulti=a=>Array.isArray(a.xs)&&a.xs.length>1;
 const pYsOf=p=>Array.isArray(p.ys)&&p.ys.length?p.ys.filter(isDate):(isDate(p.y)?[p.y]:[]);
 
 const POSTES=[{k:'IOA',l:'IOA',c:'#16a34a'},{k:'SMUR',l:'SMUR',c:'#eab308',d:1},{k:'A',l:'Secteur A',c:'#2563eb'},{k:'B',l:'Secteur B',c:'#db2777'},{k:'C',l:'Secteur C',c:'#7c3aed'},{k:'URG',l:'Urgences (poste à définir)',c:'#6b7280'}];
 const PO=k=>POSTES.find(x=>x.k===k);let brush='IOA',brushN=0;
-let sortR=!!ls.get('triRecent',false),calM=0,nM=0,pM=0,pYs=[],pMode='dates',editId=null,curP=null,masq=ls.get('masques',[]),showHid=false,ann=[],props=[],plan=ls.get('plan',{jours:[],max:4}),uid=ls.get('uid',null),db=null,planRef=null,filt='tous',weeks=6,nYs=[],cur=null;
+let nKind='un',nXs=[],pX='',sortR=!!ls.get('triRecent',false),calM=0,nM=0,pM=0,pYs=[],pMode='dates',editId=null,curP=null,masq=ls.get('masques',[]),showHid=false,ann=[],props=[],plan=ls.get('plan',{jours:[],max:4}),uid=ls.get('uid',null),db=null,planRef=null,filt='tous',weeks=6,nYs=[],cur=null;
 if(!plan.postes||typeof plan.postes!=='object')plan.postes={};if(!Array.isArray(plan.indispo))plan.indispo=[];plan.max=4;
 if(!uid){uid='l'+Math.random().toString(36).slice(2,12);ls.set('uid',uid)}
 const me=$('#me');me.value=ls.get('prenom','');
@@ -374,8 +385,15 @@ function simulate(add,remove){
 const hasPlan=()=>plan.jours.some(d=>d>=today);
 
 /* compatibilité pour moi quand je me propose : je fais X, l'auteur fait Y à ma place */
+function compat1(x,ys){
+  if(plan.jours.includes(x)||(plan.indispo||[]).includes(x)||x<today)return false;
+  if(!ys.length)return !simulate(x,null).length;
+  return ys.some(y=>plan.jours.includes(y)&&!simulate(x,y).length);
+}
 function compat(a){
   if(!hasPlan())return null;
+  if(isMulti(a)){const ys=(a.ys||[]).filter(isDate),ok=axs(a).filter(x=>compat1(x,ys));
+    return ok.length?{ok:true,t:'Tu peux prendre le '+ok.map(fmt).join(' ou le ')+'.',xsOk:ok,good:[]}:{ok:false,t:'Aucun de ces jours ne colle avec ton planning.'}}
   if(plan.jours.includes(a.x))return{ok:false,t:'Tu travailles déjà le '+fmt(a.x)+'.'};
   if((plan.indispo||[]).includes(a.x))return{ok:false,t:'Tu as noté que tu n\'es pas dispo le '+fmt(a.x)+'.'};
   const ys=(a.ys||[]).filter(isDate);
@@ -418,18 +436,19 @@ function render(){
     const ys=(a.ys||[]).filter(isDate).sort();
     const nuit=a.poste==='Nuit',r=rel(a.x),soon=!pris&&a.x>=today&&(pd(a.x)-pd(today))/864e5<=3;
     let h='<article class="ann'+(pris?' pris':'')+'" style="animation-delay:'+Math.min(k,8)*45+'ms"><div class="dt '+(nuit?'Nuit':'Jour')+'">'+ICON[nuit?'Nuit':'Jour']+'<span class="w">'+esc(d.toLocaleDateString('fr-FR',{weekday:'short'}))+'</span><span class="n">'+d.getDate()+'</span><span class="m">'+esc(d.toLocaleDateString('fr-FR',{month:'short'}))+'</span></div><div>';
-    h+='<h3>'+esc(a.prenom||'Quelqu\'un')+' cherche quelqu\'un pour '+(nuit?'sa nuit':'son jour')+'</h3><div class="meta">'+(r&&!pris?'<span class="tag'+(soon?' soon':'')+'">'+esc(r)+'</span>':'')+(!pris&&!mine&&a.created&&Date.now()-a.created<1728e5?'<span class="tag new">Nouveau</span>':'')+(a.demo?'<span class="tag ex">Exemple</span>':'')+(pris?'<span class="tag pris">Trouvé'+(acc?' : '+esc(acc.prenom):a.trouvePar?' : '+esc(a.trouvePar):'')+'</span>':'')+'</div>';
+    const mu=isMulti(a)&&!pris;h+='<h3>'+esc(a.prenom||'Quelqu\'un')+' cherche quelqu\'un pour '+(mu?'1 '+(nuit?'nuit':'jour')+' au choix':(nuit?'sa nuit':'son jour'))+'</h3><div class="meta">'+(r&&!pris?'<span class="tag'+(soon?' soon':'')+'">'+esc(r)+'</span>':'')+(!pris&&!mine&&a.created&&Date.now()-a.created<1728e5?'<span class="tag new">Nouveau</span>':'')+(a.demo?'<span class="tag ex">Exemple</span>':'')+(pris?'<span class="tag pris">Trouvé'+(acc?' : '+esc(acc.prenom):a.trouvePar?' : '+esc(a.trouvePar):'')+'</span>':'')+'</div>';
+    if(mu)h+='<div style="margin-bottom:10px"><span class="lbl">Jours au choix</span><div class="chips">'+axs(a).filter(x=>x>=today).map(x=>'<span class="chip'+(c?.xsOk?.includes(x)?' good':'')+'">'+esc(fmt(x))+'</span>').join('')+'</div></div>';
     h+='<div>'+(ys.length?'<span class="lbl">Peut rendre</span><div class="chips">'+ys.map(y=>'<span class="chip'+(c?.good?.includes(y)?' good':'')+'">'+esc(fmt(y))+'</span>').join('')+'</div>':'<span class="lbl">'+(a.rendre==='avoir'?'Jour à rendre : à voir ensemble':'Remplacement sans retour')+'</span>')+'</div>';
     if(a.note)h+='<p class="note">'+esc(a.note)+'</p>';
     if(pris&&acc)h+='<p class="note" style="font-size:13px;font-weight:600">Plannings : '+esc(a.prenom||'?')+(a.okA?' ✓':' en attente')+' · '+esc(acc.prenom||'?')+(a.okP?' ✓':' en attente')+'</p>';
     if(c)h+='<div class="compat '+(c.ok?'ok':'no')+'">'+esc(c.t)+'</div>';
     if(mine){
-      h+='<div class="props">'+(P.length?P.map(p=>{const pys=pYsOf(p),o=pys.length===1?simulateAuthor(a.x,pys[0]):[];return'<div class="prop"><span><b>'+esc(p.prenom)+'</b> fait ton '+esc(fmt(a.x))+(pris&&a.accepte===p.id&&isDate(p.y)?', tu fais son '+esc(fmt(p.y)):pys.length?', en retour tu fais son '+esc(pys.map(fmt).join(' ou ')):p.avoir?', retour à voir ensemble':' sans retour')+(o.length?' <span style="color:var(--warn)">— attention, '+esc(o[0])+'</span>':'')+'</span>'+(p.statut==='decline'?'<span class="muted" style="font-weight:700">Déclinée</span>':pris?(a.accepte===p.id?'<b style="color:var(--ok)">Acceptée</b>':''):'<span class="pbt"><button class="btn sm ghost" data-dec="'+esc(p.id)+'">Décliner</button><button class="btn sm pri" data-acc="'+esc(p.id)+'" data-a="'+esc(a.id)+'">Accepter</button></span>')+'</div>'}).join(''):'<span class="muted" style="font-size:14px;font-weight:600">Pas encore de proposition.</span>')+'</div>';
+      h+='<div class="props">'+(P.length?P.map(p=>{const pys=pYsOf(p),o=pys.length===1?simulateAuthor(isDate(p.x)?p.x:a.x,pys[0]):[];return'<div class="prop"><span><b>'+esc(p.prenom)+'</b> fait ton '+esc(fmt(isDate(p.x)?p.x:a.x))+(pris&&a.accepte===p.id&&isDate(p.y)?', tu fais son '+esc(fmt(p.y)):pys.length?', en retour tu fais son '+esc(pys.map(fmt).join(' ou ')):p.avoir?', retour à voir ensemble':' sans retour')+(o.length?' <span style="color:var(--warn)">— attention, '+esc(o[0])+'</span>':'')+'</span>'+(p.statut==='decline'?'<span class="muted" style="font-weight:700">Déclinée</span>':pris?(a.accepte===p.id?'<b style="color:var(--ok)">Acceptée</b>':''):'<span class="pbt"><button class="btn sm ghost" data-dec="'+esc(p.id)+'">Décliner</button><button class="btn sm pri" data-acc="'+esc(p.id)+'" data-a="'+esc(a.id)+'">Accepter</button></span>')+'</div>'}).join(''):'<span class="muted" style="font-size:14px;font-weight:600">Pas encore de proposition.</span>')+'</div>';
       h+='<div class="acts">'+(pris?'<button class="btn sm" data-reo="'+esc(a.id)+'">Remettre à pourvoir</button>':'<button class="btn sm pri" data-found="'+esc(a.id)+'">Trouvé, archiver</button><button class="btn sm" data-edit="'+esc(a.id)+'">Modifier</button>')+'<button class="btn sm" data-del="'+esc(a.id)+'">Supprimer</button></div>';
     }else if(!pris){
       const mp=P.find(p=>p.uid===uid&&p.statut!=='decline'),md=P.find(p=>p.uid===uid&&p.statut==='decline');
       if(md&&!mp)h+='<p class="note" style="color:var(--warn);font-weight:700">'+esc(a.prenom||'')+' a décliné ta proposition.</p>';
-      h+='<div class="acts">'+(mp?'<span class="muted" style="font-size:15px;align-self:center">Proposition envoyée'+(pYsOf(mp).length?' (retour : '+esc(pYsOf(mp).map(fmt).join(' ou '))+')':'')+'</span><button class="btn sm" data-unp="'+esc(mp.id)+'">Retirer</button>':'<button class="btn pri" data-prop="'+esc(a.id)+'">Je me propose</button>'+(masq.includes(a.id)?'<button class="btn ghost" data-unhide="'+esc(a.id)+'">Ré-afficher</button>':'<button class="btn ghost" data-hide="'+esc(a.id)+'">Pas dispo</button>'))+'</div>';
+      h+='<div class="acts">'+(mp?'<span class="muted" style="font-size:15px;align-self:center">Proposition envoyée'+(isMulti(a)&&isDate(mp.x)?' pour le '+esc(fmt(mp.x)):'')+(pYsOf(mp).length?' (retour : '+esc(pYsOf(mp).map(fmt).join(' ou '))+')':'')+'</span><button class="btn sm" data-unp="'+esc(mp.id)+'">Retirer</button>':'<button class="btn pri" data-prop="'+esc(a.id)+'">Je me propose</button>'+(masq.includes(a.id)?'<button class="btn ghost" data-unhide="'+esc(a.id)+'">Ré-afficher</button>':'<button class="btn ghost" data-hide="'+esc(a.id)+'">Pas dispo</button>'))+'</div>';
     }
     {const nP=P.filter(p=>p.statut!=='decline').length;if(nP&&!mine&&!pris)h+='<p class="note" style="font-size:14px">'+nP+' proposition'+(nP>1?'s':'')+'</p>';}
     return h+'</div></article>';
@@ -451,7 +470,7 @@ function swapCard({a,p,r}){
   const y=isDate(p.y)?p.y:null,give=r==='A'?a.x:y,get=r==='A'?y:a.x,getP=r==='A'?p.py:a.px,other=r==='A'?(p.prenom||'ta collègue'):(a.prenom||'ta collègue'),oOk=r==='A'?a.okP:a.okA;
   const o=simulate(get,give);
   return '<div class="swap"><b>'+(r==='A'?'Échange accepté avec '+esc(other):esc(other)+' a accepté ton échange')+'</b>'
-   +'<div class="sw">'+(give?'<span class="out">Tu donnes<b>'+esc(fmt(give))+'</b></span>':'')+(get?'<span class="in">Tu récupères<b>'+esc(fmt(get))+esc(pl(getP))+'</b></span>':'')+'</div>'
+   +'<div class="sw">'+(give?'<span class="out">Tu cèdes<b>'+esc(fmt(give))+'</b></span>':'')+(get?'<span class="in">Tu fais<b>'+esc(fmt(get))+esc(pl(getP))+'</b></span>':'')+'</div>'
    +(o.length?'<p class="sw-w">Attention : tu ferais '+esc(o[0].split(' : ')[1])+' sur la '+esc(o[0].split(' : ')[0])+'.</p>':'')
    +'<p class="sw-s">'+esc(other)+(oOk?' a déjà mis à jour son planning ✓':' n\'a pas encore mis à jour son planning')+'</p>'
    +'<div class="acts"><button class="btn sm pri" data-apply="'+esc(a.id)+'">Mettre à jour mon planning</button><button class="btn sm ghost" data-skip="'+esc(a.id)+'">Ignorer</button></div></div>';
@@ -530,6 +549,9 @@ const needName=()=>{if(!me.value.trim()){toast('Indique ton prénom en haut de l
 function nCheck(){
   const x=$('#nX').value,c=$('#nChk');
   if(!isDate(x)||!hasPlan()){c.hidden=true;return}
+  if(nKind==='multi'){c.hidden=false;const ysx=rmode==='dates'?nYs:[],already=ysx.filter(y=>plan.jours.includes(y));
+    if(already.length){c.className='check no';c.textContent='Tu travailles déjà le '+already.map(fmt).join(', ')+'.';return}
+    c.className='check ok';c.textContent=nXs.length<2?'Touche au moins 2 jours à céder (sinon choisis « Un jour précis »).':'Une collègue prendra 1 jour parmi tes '+nXs.length+'. Tu verras lequel avant de valider.';if(nXs.length<2)c.className='check';return}
   const ysx=rmode==='dates'?nYs:[];const bad=ysx.map(y=>({y,o:simulate(y,x)})).filter(r=>r.o.length);
   const already=ysx.filter(y=>plan.jours.includes(y));
   c.hidden=false;
@@ -541,24 +563,30 @@ function nCheck(){
 let nStep='x',rmode='dates',nWeeks=6;
 function nDraw(){
   const x=$('#nX').value,po=x&&plan.postes[x]&&PO(plan.postes[x].s);
-  $('#nSum').innerHTML=x?'<div class="nx-sel"><span>À remplacer</span><b>'+esc(fmt(x))+(po?' · '+esc(po.k):'')+'</b><button type="button" class="btn sm ghost" id="nChg">Changer</button></div>'+(rmode==='dates'&&nYs.length?'<div class="chips">'+nYs.map(y=>'<span class="chip good">'+esc(fmt(y))+'</span>').join('')+'</div>':''):'';
+  for(const b of $('#nK').children)b.setAttribute('aria-pressed',b.dataset.k===nKind);
+  if(nKind==='multi')$('#nSum').innerHTML=nXs.length?'<div class="nx-sel"><span>À céder · 1 au choix</span><b>'+esc(nXs.map(fmt).join(', '))+'</b></div>'+(rmode==='dates'&&nYs.length?'<div class="chips">'+nYs.map(y=>'<span class="chip good">'+esc(fmt(y))+'</span>').join('')+'</div>':''):'';else
+  $('#nSum').innerHTML=x?'<div class="nx-sel"><span>À céder</span><b>'+esc(fmt(x))+(po?' · '+esc(po.k):'')+'</b><button type="button" class="btn sm ghost" id="nChg">Changer</button></div>'+(rmode==='dates'&&nYs.length?'<div class="chips">'+nYs.map(y=>'<span class="chip good">'+esc(fmt(y))+'</span>').join('')+'</div>':''):'';
   $('#nPw').hidden=!x;$('#nRw').hidden=!x;
   for(const b of $('#nR').children)b.setAttribute('aria-pressed',b.dataset.r===rmode);
-  const showCal=!x||rmode==='dates';$('#nCal').hidden=!showCal;$('#nNav').hidden=!showCal;$('#nNav').innerHTML=mNav(nM,0);
-  $('#nHint').textContent=!x?'Touche le poste que tu veux faire remplacer (tes postes sont en couleur).':rmode==='dates'?'Touche les jours libres que tu peux rendre (plusieurs possibles).':rmode==='avoir'?'Vous déciderez ensemble du jour à rendre.':'Tu cherches juste quelqu\'un, sans rien rendre.';
+  const showCal=!x||rmode==='dates'||nKind==='multi';$('#nCal').hidden=!showCal;$('#nNav').hidden=!showCal;$('#nLeg').hidden=!showCal;$('#nNav').innerHTML=mNav(nM,0);
+  $('#nHint').textContent=nKind==='multi'?(!nXs.length?'Touche tes jours de travail (en couleur) que tu veux bien céder. La collègue en prendra un.':rmode==='dates'?'Touche d\'autres jours de travail à céder, ou des jours libres que tu peux faire en échange.':'Touche d\'autres jours de travail à céder si besoin.'):!x?'Touche le poste que tu veux faire remplacer (tes postes sont en couleur).':rmode==='dates'?'Touche les jours libres que tu peux rendre (plusieurs possibles).':rmode==='avoir'?'Vous déciderez ensemble du jour à rendre.':'Tu cherches juste quelqu\'un, sans rien rendre.';
   const set=new Set(plan.jours),{W,mo}=mWeeks(nM);let h='';
   for(const a of W){
     const z=new Date(a);z.setDate(a.getDate()+6);let cells='';
-    const s2=new Set(set);if(x){s2.delete(x)}for(const y of nYs)s2.add(y);let n=0;const bad2=x&&rmode==='dates'?badDays(s2):new Set();
+    const s2=new Set(set);if(x){s2.delete(x)}for(const y of nYs)s2.add(y);let n=0;const bad2=x&&rmode==='dates'&&nKind!=='multi'?badDays(s2):new Set();
     for(let i=0;i<7;i++){const d=new Date(a);d.setDate(a.getDate()+i);const ds=ymd(d),on=set.has(ds),ps=on?plan.postes[ds]:null,p2=ps&&PO(ps.s);if(s2.has(ds))n++;
-      const isnd=(plan.indispo||[]).includes(ds);const cls=(isnd?'ndj ':'')+(on?'on':'')+(p2&&p2.d?' dk':'')+(ds<today?' past':'')+(ds===x?' sel-x':'')+(nYs.includes(ds)?' sel-y':'')+(bad2.has(ds)?' bad':'')+(x&&on&&ds!==x?' dim':'')+(d.getMonth()!==mo?' om':'');
-      cells+='<button type="button" data-nd="'+ds+'" class="'+cls+'"'+(p2?' style="--c:'+p2.c+'"':'')+(ds<today?' disabled':'')+'><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+(ds===x?'<span class="pt">DONNÉ</span>':nYs.includes(ds)?'<span class="pt">RENDU</span>':on?'<span class="pt">'+(p2?esc(p2.k):'')+'</span>':'')+'</button>'}
+      const isnd=(plan.indispo||[]).includes(ds);const cls=(isnd?'ndj ':'')+(on?'on':'')+(p2&&p2.d?' dk':'')+(ds<today?' past':'')+((nKind==='multi'?nXs.includes(ds):ds===x)?' sel-x':'')+(nYs.includes(ds)?' sel-y':'')+(bad2.has(ds)?' bad':'')+(nKind!=='multi'&&x&&on&&ds!==x?' dim':'')+(d.getMonth()!==mo?' om':'');
+      cells+='<button type="button" data-nd="'+ds+'" class="'+cls+'"'+(p2?' style="--c:'+p2.c+'"':'')+(ds<today?' disabled':'')+'><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+((nKind==='multi'?nXs.includes(ds):ds===x)?'<span class="pt">À CÉDER</span>':nYs.includes(ds)?'<span class="pt">JE FAIS</span>':on?'<span class="pt">'+(p2?esc(p2.k):'')+'</span>':'')+'</button>'}
     h+=(/ bad[" ]/.test(cells)?'<div class="wkh"><span></span><b class="over">Trop de jours</b></div>':'')+'<div class="wkr">'+cells+'</div>';
   }
   $('#nCal').innerHTML=h;nCheck();
 }
-$('#bnew').addEventListener('click',()=>{if(needName())return;editId=null;nM=0;$('#tnew').textContent='Je cherche quelqu\'un';$('#nGo').textContent='Publier';nYs=[];nStep='x';rmode='dates';nWeeks=6;$('#nP').value='Jour';for(const x of $('#nPs').children)x.setAttribute('aria-pressed',x.dataset.v==='Jour');$('#nX').value='';$('#nN').value='';nDraw();open('#dnew')});
+$('#bnew').addEventListener('click',()=>{if(needName())return;editId=null;nM=0;nKind='un';nXs=[];$('#tnew').textContent='Je cherche quelqu\'un';$('#nGo').textContent='Publier';nYs=[];nStep='x';rmode='dates';nWeeks=6;$('#nP').value='Jour';for(const x of $('#nPs').children)x.setAttribute('aria-pressed',x.dataset.v==='Jour');$('#nX').value='';$('#nN').value='';nDraw();open('#dnew')});
 $('#nCal').addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if(!b||b.disabled)return;const d=b.dataset.nd,x=$('#nX').value;
+  if(nKind==='multi'){
+    if(plan.jours.includes(d)){nXs=nXs.includes(d)?nXs.filter(y=>y!==d):[...nXs,d].sort();if(nXs.length>10){nXs=nXs.slice(0,10);toast('10 jours maximum.')}}
+    else{if(rmode!=='dates'){toast('Touche un de tes jours de travail (en couleur).');return}if((plan.indispo||[]).includes(d)){toast('Tu as noté que tu n\'es pas dispo ce jour-là.');return}nYs=nYs.includes(d)?nYs.filter(y=>y!==d):[...nYs,d].sort()}
+    $('#nX').value=nXs[0]||'';if(nXs[0]){const ps=plan.postes[nXs[0]];const v=ps&&ps.n?'Nuit':'Jour';$('#nP').value=v;for(const q of $('#nPs').children)q.setAttribute('aria-pressed',q.dataset.v===v)}nDraw();return}
   if(!x||nStep==='x'){$('#nX').value=d;nStep='y';nYs=nYs.filter(y=>y!==d);const ps=plan.postes[d];const v=ps&&ps.n?'Nuit':'Jour';$('#nP').value=v;for(const q of $('#nPs').children)q.setAttribute('aria-pressed',q.dataset.v===v);nDraw();return}
   if(d===x)return;
   if(plan.jours.includes(d)){toast('Tu travailles déjà ce jour-là.');return}
@@ -566,17 +594,20 @@ $('#nCal').addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if
   nYs=nYs.includes(d)?nYs.filter(y=>y!==d):[...nYs,d].sort();nDraw()});
 $('#nSum').addEventListener('click',e=>{if(e.target.id==='nChg'){$('#nX').value='';nStep='x';nYs=[];nDraw()}});
 $('#nR').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){rmode=b.dataset.r;nDraw()}});
+$('#nK').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===nKind)return;nKind=b.dataset.k;nXs=[];nYs=[];nStep='x';$('#nX').value='';nDraw()});
 $('#nMore').addEventListener('click',()=>{nWeeks+=4;nDraw()});
 $('#nNav').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled){nM=Math.max(0,Math.min(24,nM+ +b.dataset.m));nDraw()}});
 $('#calNav').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled){calM=Math.max(-1,Math.min(24,calM+ +b.dataset.m));drawCal()}});
 $('#pNav').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled){pM=Math.max(0,Math.min(24,pM+ +b.dataset.m));pDraw()}});
-function openEdit(a){nYs=(a.ys||[]).filter(isDate);rmode=nYs.length?'dates':(a.rendre||'avoir');nStep='y';$('#nX').value=a.x;$('#nP').value=a.poste||'Jour';for(const q of $('#nPs').children)q.setAttribute('aria-pressed',q.dataset.v===$('#nP').value);$('#nN').value=a.note||'';editId=a.id;nM=Math.max(0,mdiff(a.x));$('#tnew').textContent='Modifier ma demande';$('#nGo').textContent='Enregistrer';nDraw();open('#dnew')}
+function openEdit(a){nKind=isMulti(a)?'multi':'un';nXs=isMulti(a)?axs(a):[];nYs=(a.ys||[]).filter(isDate);rmode=nYs.length?'dates':(a.rendre||'avoir');nStep='y';$('#nX').value=a.x;$('#nP').value=a.poste||'Jour';for(const q of $('#nPs').children)q.setAttribute('aria-pressed',q.dataset.v===$('#nP').value);$('#nN').value=a.note||'';editId=a.id;nM=Math.max(0,mdiff(a.x));$('#tnew').textContent='Modifier ma demande';$('#nGo').textContent='Enregistrer';nDraw();open('#dnew')}
 $('#nGo').addEventListener('click',async()=>{
   const x=$('#nX').value;if(!isDate(x)||x<today){toast('Choisis le jour à faire remplacer.');return}
+  if(nKind==='multi'&&nXs.length<2){toast('Touche au moins 2 jours à céder, ou choisis « Un jour précis ».');return}
+  const mx=nKind==='multi'?{xs:nXs,pxs:Object.fromEntries(nXs.map(d=>[d,plan.postes[d]||null]))}:{xs:[],pxs:null},nys=nYs.filter(y=>!(nKind==='multi'?nXs:[x]).includes(y));
   if(!db){toast('Connexion au tableau partagé indisponible.');return}
-  if(editId){try{await db.collection('annonces').doc(editId).update({x,ys:rmode==='dates'?nYs.filter(y=>y!==x):[],rendre:rmode==='dates'&&!nYs.length?'avoir':rmode,poste:$('#nP').value,px:plan.postes[x]||null,note:$('#nN').value.trim().slice(0,120)});close($('#nGo'));toast('Demande modifiée.');editId=null}catch(e){toast('Erreur d\'enregistrement, réessaie.')}return}
+  if(editId){try{await db.collection('annonces').doc(editId).update({x,...mx,ys:rmode==='dates'?nys:[],rendre:rmode==='dates'&&!nYs.length?'avoir':rmode,poste:$('#nP').value,px:plan.postes[x]||null,note:$('#nN').value.trim().slice(0,120)});close($('#nGo'));toast('Demande modifiée.');editId=null}catch(e){toast('Erreur d\'enregistrement, réessaie.')}return}
   const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  try{await db.collection('annonces').doc(id).set({x,ys:rmode==='dates'?nYs.filter(y=>y!==x):[],rendre:rmode==='dates'&&!nYs.length?'avoir':rmode,poste:$('#nP').value,px:plan.postes[x]||null,note:$('#nN').value.trim().slice(0,120),prenom:me.value.trim().slice(0,30),uid,statut:'ouvert',created:Date.now()});close($('#nGo'));toast('Annonce publiée.');notifier('annonce',id)}
+  try{await db.collection('annonces').doc(id).set({x,...mx,ys:rmode==='dates'?nys:[],rendre:rmode==='dates'&&!nYs.length?'avoir':rmode,poste:$('#nP').value,px:plan.postes[x]||null,note:$('#nN').value.trim().slice(0,120),prenom:me.value.trim().slice(0,30),uid,statut:'ouvert',created:Date.now()});close($('#nGo'));toast('Annonce publiée.');notifier('annonce',id)}
   catch(e){toast('Erreur d\'enregistrement, réessaie.')}
 });
 
@@ -584,31 +615,34 @@ $('#nGo').addEventListener('click',async()=>{
 function pCheck(){
   const c=$('#pChk');c.hidden=false;
   if(!cur||!hasPlan()){c.className='check';c.textContent='Saisis ton planning pour vérifier la règle des '+plan.max+' jours.';return}
-  if(plan.jours.includes(cur.x)){c.className='check no';c.textContent='Tu travailles déjà le '+fmt(cur.x)+'.';return}
-  if((plan.indispo||[]).includes(cur.x)){c.className='check no';c.textContent='Tu as noté que tu n\'es pas dispo le '+fmt(cur.x)+'.';return}
+  if(plan.jours.includes(pX)){c.className='check no';c.textContent='Tu travailles déjà le '+fmt(pX)+'.';return}
+  if((plan.indispo||[]).includes(pX)){c.className='check no';c.textContent='Tu as noté que tu n\'es pas dispo le '+fmt(pX)+'.';return}
   if(pMode==='dates'&&!pYs.length){c.className='check';c.textContent='Touche au moins un de tes jours, ou choisis « À voir ensemble ».';return}
   const ys=pMode==='dates'?pYs:[];
-  if(!ys.length){const o=simulate(cur.x,null);if(o.length){c.className='check no';c.textContent='Attention, tu ferais '+o[0].split(' : ')[1]+' sur la '+o[0].split(' : ')[0]+'.';return}c.className='check ok';c.textContent='OK avec ton planning.';return}
-  const bad=ys.filter(y=>simulate(cur.x,y).length);
-  if(bad.length===ys.length){c.className='check no';c.textContent='Attention : quel que soit le jour repris, tu dépasserais '+plan.max+' jours sur 7 autour du '+fmt(cur.x)+'.';return}
+  if(!ys.length){const o=simulate(pX,null);if(o.length){c.className='check no';c.textContent='Attention, tu ferais '+o[0].split(' : ')[1]+' sur la '+o[0].split(' : ')[0]+'.';return}c.className='check ok';c.textContent='OK avec ton planning.';return}
+  const bad=ys.filter(y=>simulate(pX,y).length);
+  if(bad.length===ys.length){c.className='check no';c.textContent='Attention : quel que soit le jour repris, tu dépasserais '+plan.max+' jours sur 7 autour du '+fmt(pX)+'.';return}
   if(bad.length){c.className='check no';c.textContent='Si '+(cur.prenom||'elle')+' prend le '+bad.map(fmt).join(' ou le ')+', tu dépasserais '+plan.max+' jours sur 7. Retire-le pour être tranquille.';return}
   c.className='check ok';c.textContent='OK avec ton planning, quel que soit le jour choisi.';
 }
 function pDraw(){
-  const x=cur.x,ys=(cur.ys||[]).filter(isDate),set=new Set(plan.jours),show=pMode==='dates';
+  const mu=isMulti(cur),xs=axs(cur).filter(d=>d>=today);$('#pXw').hidden=!mu;
+  if(mu)$('#pXs').innerHTML=xs.map(d=>{const ok=hasPlan()&&compat1(d,(cur.ys||[]).filter(isDate));return'<label class="opt"><input type="radio" name="px" value="'+esc(d)+'"'+(d===pX?' checked':'')+'>'+esc(fmt(d))+(hasPlan()?(ok?' <span style="color:var(--ok);font-weight:600">· compatible</span>':' <span style="color:var(--warn);font-weight:600">· attention</span>'):'')+'</label>'}).join('');
+  $('#pTxt').textContent=mu?(cur.prenom||'Ta collègue')+' cède 1 '+(cur.poste==='Nuit'?'nuit':'jour')+' au choix. Choisis celui que tu prends.':'Tu fais le '+fmt(pX)+' ('+(cur.poste==='Nuit'?'nuit':'jour')+') à la place de '+(cur.prenom||'ta collègue')+'.';
+  const x=pX,ys=(cur.ys||[]).filter(isDate),set=new Set(plan.jours),show=pMode==='dates';
   for(const b of $('#pR').children)b.setAttribute('aria-pressed',b.dataset.r===pMode);
-  $('#pNav').hidden=!show;$('#pCal').hidden=!show;$('#pSel').hidden=!show;
-  $('#pHint').textContent=show?(hasPlan()?'Touche tes jours de travail (en couleur) que '+(cur.prenom||'ta collègue')+' pourrait faire à ta place, même à une autre période. Elle choisira.'+(ys.length?' Contour vert : jours où elle est dispo.':''):'Remplis d\'abord ton planning pour choisir tes jours.'):pMode==='avoir'?'Vous déciderez ensemble du jour à rendre.':'Tu la dépannes sans rien demander en retour.';
-  $('#pSel').innerHTML=pYs.map(y=>'<span class="chip good">'+esc(fmt(y))+'</span>').join('');
+  $('#pNav').hidden=!show;$('#pCal').hidden=!show;$('#pSel').hidden=!show;$('#pLeg').hidden=!show;
+  $('#pHint').textContent=show?(hasPlan()?'Touche tes jours de travail (en couleur) que tu voudrais céder à '+(cur.prenom||'ta collègue')+', même à une autre période. Elle choisira.'+(ys.length?' Contour vert : jours où elle est dispo.':''):'Remplis d\'abord ton planning pour choisir tes jours.'):pMode==='avoir'?'Vous déciderez ensemble du jour à rendre.':'Tu la dépannes sans rien demander en retour.';
+  $('#pSel').innerHTML=pYs.map(y=>'<span class="chip ced">'+esc(fmt(y))+'</span>').join('');
   if(show){const{W,mo}=mWeeks(pM);$('#pNav').innerHTML=mNav(pM,0);let h='';
     for(const a of W){let cells='';for(let i=0;i<7;i++){const d=new Date(a);d.setDate(a.getDate()+i);const s=ymd(d),on=set.has(s),ps=on?plan.postes[s]:null,po=ps&&PO(ps.s),past=s<today,sel=pYs.includes(s);
-      cells+='<button type="button" data-pd="'+s+'" class="'+(on?'on':'')+(po&&po.d?' dk':'')+(past?' past':'')+(s===x?' sel-x':'')+(sel?' sel-y':'')+(ys.includes(s)&&!sel?' sug':'')+(d.getMonth()!==mo?' om':'')+(!on&&s!==x?' off':'')+'"'+(po?' style="--c:'+po.c+'"':'')+(past?' disabled':'')+'><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+(s===x?'<span class="pt">TU FAIS</span>':sel?'<span class="pt">RENDU</span>':on?'<span class="pt">'+(po?esc(po.k):'')+'</span>':'')+'</button>'}
+      cells+='<button type="button" data-pd="'+s+'" class="'+(on?'on':'')+(po&&po.d?' dk':'')+(past?' past':'')+(s===x?' sel-y':'')+(sel?' sel-x':'')+(ys.includes(s)&&!sel?' sug':'')+(d.getMonth()!==mo?' om':'')+(!on&&s!==x?' off':'')+'"'+(po?' style="--c:'+po.c+'"':'')+(past?' disabled':'')+'><span class="wl">'+'LMMJVSD'[i]+'</span>'+d.getDate()+(s===x?'<span class="pt">JE FAIS</span>':sel?'<span class="pt">À CÉDER</span>':on?'<span class="pt">'+(po?esc(po.k):'')+'</span>':'')+'</button>'}
       h+='<div class="wkr">'+cells+'</div>'}
     $('#pCal').innerHTML=h}
   pCheck();
 }
 $('#pR').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){pMode=b.dataset.r;pDraw()}});
-$('#pCal').addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(!b||b.disabled)return;const s=b.dataset.pd;if(s===cur.x)return;
+$('#pCal').addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(!b||b.disabled)return;const s=b.dataset.pd;if(s===pX)return;
   if(!plan.jours.includes(s)){toast('Choisis un jour où tu travailles (en couleur).');return}
   if(pYs.includes(s))pYs=pYs.filter(y=>y!==s);else{if(pYs.length>=10){toast('10 jours maximum.');return}pYs=[...pYs,s].sort()}pDraw()});
 $('#pGo').addEventListener('click',async()=>{
@@ -616,32 +650,32 @@ $('#pGo').addEventListener('click',async()=>{
   if(!db)return;
   const ys=pMode==='dates'?pYs:[],pys={};for(const y of ys)pys[y]=plan.postes[y]||null;
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  try{await db.collection('props').doc(id).set({annonce:cur.id,ys,pys,y:ys.length===1?ys[0]:'',avoir:pMode==='avoir',py:ys.length===1?pys[ys[0]]:null,prenom:me.value.trim().slice(0,30),uid,created:Date.now()});close($('#pGo'));toast('Proposition envoyée.');notifier('prop',id)}
+  try{await db.collection('props').doc(id).set({annonce:cur.id,x:pX,ys,pys,y:ys.length===1?ys[0]:'',avoir:pMode==='avoir',py:ys.length===1?pys[ys[0]]:null,prenom:me.value.trim().slice(0,30),uid,created:Date.now()});close($('#pGo'));toast('Proposition envoyée.');notifier('prop',id)}
   catch(e){toast('Erreur d\'envoi, réessaie.')}
 });
 /* validation d'un échange par l'autrice */
 function aDraw(){
-  const a=cur,p=curP,ys=pYsOf(p),v=(document.querySelector('input[name=ay]:checked')||{}).value,y=isDate(v)?v:null,po=plan.postes[a.x]&&PO(plan.postes[a.x].s),yp=y&&p.pys&&p.pys[y]&&PO(p.pys[y].s);
-  $('#aSw').innerHTML='<span class="out">Tu donnes<b>'+esc(fmt(a.x))+(po?' · '+esc(po.k):'')+'</b></span>'+(y?'<span class="in">Tu prends<b>'+esc(fmt(y))+(yp?' · '+esc(yp.k):'')+'</b></span>':'<span class="in">En retour<b>'+(p.avoir?'À voir ensemble':'Rien, elle te dépanne')+'</b></span>');
+  const a=cur,p=curP,dx=isDate(p.x)?p.x:a.x,ys=pYsOf(p),v=(document.querySelector('input[name=ay]:checked')||{}).value,y=isDate(v)?v:null,po=plan.postes[dx]&&PO(plan.postes[dx].s),yp=y&&p.pys&&p.pys[y]&&PO(p.pys[y].s);
+  $('#aSw').innerHTML='<span class="out">Tu cèdes<b>'+esc(fmt(dx))+(po?' · '+esc(po.k):'')+'</b></span>'+(y?'<span class="in">Tu fais<b>'+esc(fmt(y))+(yp?' · '+esc(yp.k):'')+'</b></span>':'<span class="in">En retour<b>'+(p.avoir?'À voir ensemble':'Rien, elle te dépanne')+'</b></span>');
   const c=$('#aChk');if(!y||!hasPlan()){c.hidden=true;return}c.hidden=false;
   if(plan.jours.includes(y)){c.className='check no';c.textContent='Tu travailles déjà le '+fmt(y)+'.';return}
-  const o=simulate(y,a.x);if(o.length){c.className='check no';c.textContent='Attention, tu ferais '+o[0].split(' : ')[1]+' sur la '+o[0].split(' : ')[0]+'.';return}
+  const o=simulate(y,dx);if(o.length){c.className='check no';c.textContent='Attention, tu ferais '+o[0].split(' : ')[1]+' sur la '+o[0].split(' : ')[0]+'.';return}
   c.className='check ok';c.textContent='OK avec ton planning.';
 }
 function openAccept(a,p){
-  cur=a;curP=p;const ys=pYsOf(p);
-  $('#aTxt').textContent=(p.prenom||'Ta collègue')+' fait ton '+(a.poste==='Nuit'?'nuit':'jour')+' du '+fmt(a.x)+'.';
+  cur=a;curP=p;const ys=pYsOf(p),dx=isDate(p.x)?p.x:a.x;
+  $('#aTxt').textContent=(p.prenom||'Ta collègue')+' fait ton '+(a.poste==='Nuit'?'nuit':'jour')+' du '+fmt(dx)+'.';
   $('#aOptsW').hidden=!ys.length;
-  const ok=y=>!plan.jours.includes(y)&&!simulate(y,a.x).length,first=ys.find(ok)||ys[0];
+  const ok=y=>!plan.jours.includes(y)&&!simulate(y,dx).length,first=ys.find(ok)||ys[0];
   $('#aOpts').innerHTML=ys.map(y=>{const yp=p.pys&&p.pys[y]&&PO(p.pys[y].s);return'<label class="opt"><input type="radio" name="ay" value="'+esc(y)+'"'+(y===first?' checked':'')+'>'+esc(fmt(y))+(yp?' · '+esc(yp.k):'')+(hasPlan()?(ok(y)?' <span style="color:var(--ok);font-weight:600">· compatible</span>':' <span style="color:var(--warn);font-weight:600">· attention</span>'):'')+'</label>'}).join('');
   aDraw();open('#dacc');
 }
-document.addEventListener('change',e=>{if(e.target.name==='ay')aDraw()});
+document.addEventListener('change',e=>{if(e.target.name==='ay')aDraw();if(e.target.name==='px'){pX=e.target.value;pYs=pYs.filter(y=>y!==pX);pDraw()}});
 $('#aGo').addEventListener('click',async()=>{
   const a=cur,p=curP;if(!a||!p||!db)return;const ys=pYsOf(p),v=(document.querySelector('input[name=ay]:checked')||{}).value,y=isDate(v)?v:'';
   if(ys.length&&!y){toast('Choisis le jour que tu prends.');return}
   try{await db.collection('props').doc(p.id).update({y,py:y&&p.pys?(p.pys[y]||null):(p.py||null)});
-    await db.collection('annonces').doc(a.id).update({statut:'pris',accepte:p.id});notifier('accepte',p.id);close($('#aGo'));toast('Échange validé. Mets à jour ton planning en haut de la page.');window.scrollTo({top:0,behavior:'smooth'})}
+    const dx=isDate(p.x)?p.x:a.x;await db.collection('annonces').doc(a.id).update(Object.assign({statut:'pris',accepte:p.id},isMulti(a)?{x:dx,px:(a.pxs&&a.pxs[dx])||null}:{}));notifier('accepte',p.id);close($('#aGo'));toast('Échange validé. Mets à jour ton planning en haut de la page.');window.scrollTo({top:0,behavior:'smooth'})}
   catch(e){toast('Erreur, réessaie dans un instant.')}
 });
 
@@ -659,9 +693,9 @@ $('#list').addEventListener('click',async e=>{
     if(b.dataset.prop){
       if(needName())return;cur=ann.find(a=>a.id===b.dataset.prop);if(!cur)return;
       const ys=(cur.ys||[]).filter(isDate).sort(),c=compat(cur);
-      $('#pTxt').textContent='Tu fais le '+fmt(cur.x)+' ('+(cur.poste==='Nuit'?'nuit':'jour')+') à la place de '+(cur.prenom||'ta collègue')+'.';
-      pYs=(c?.good||[]).slice();pMode=pYs.length||ys.length?'dates':(cur.rendre==='sans'?'sans':cur.rendre==='avoir'?'avoir':'dates');
-      pM=Math.max(0,mdiff(pYs[0]||ys[0]||cur.x));
+      pX=isMulti(cur)?((c?.xsOk||[])[0]||axs(cur).filter(d=>d>=today)[0]||cur.x):cur.x;
+      pYs=isMulti(cur)?[]:(c?.good||[]).slice();pMode=pYs.length||ys.length?'dates':(cur.rendre==='sans'?'sans':cur.rendre==='avoir'?'avoir':'dates');
+      pM=Math.max(0,mdiff(pYs[0]||ys[0]||pX));
       pDraw();open('#dprop');
     }else if(b.dataset.acc){
       const a=ann.find(x=>x.id===b.dataset.a),p=props.find(x=>x.id===b.dataset.acc);if(a&&p)openAccept(a,p);
@@ -716,7 +750,7 @@ $('#calMore').addEventListener('click',()=>{weeks+=4;drawCal()});
 
 /* sauvegarde chiffrée du planning */
 let cloud=null,bkT=null;
-const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));const ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function bkKeys(code){
   const enc=new TextEncoder(),who=norm(me.value);
@@ -776,7 +810,7 @@ db={collection:c=>({
     get:async()=>({exists:false})
   })
 })};
-db.collection('annonces').onSnapshot(s=>{ann=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+db.collection('annonces').onSnapshot(s=>{ann=s.docs.map(d=>{const o={id:d.id,...d.data()};if(isMulti(o)&&o.statut!=='pris'){const f=o.xs.filter(x=>isDate(x)&&x>=today).sort();if(f.length)o.x=f[0]}return o});render()});
 db.collection('props').onSnapshot(s=>{props=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 
 /* notifications */
